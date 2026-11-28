@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+.env.local
+.vercel
+data/raw
+scripts/scentplus-treg-videos.json
+scripts/treg-result.json
