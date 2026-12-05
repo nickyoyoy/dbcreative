@@ -102,7 +102,7 @@ export const ContentRankingSection: React.FC<ContentRankingSectionProps> = ({
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h2 id="ranking-heading" className="text-xl font-bold tracking-tight text-zinc-900">
-              Reels & Content Ranking
+              Katalog Video Resmi
             </h2>
             {selectedPillar !== 'ALL' && onResetPillar && (
               <button
@@ -124,7 +124,7 @@ export const ContentRankingSection: React.FC<ContentRankingSectionProps> = ({
             <span>
               <strong className="font-semibold text-zinc-700">{videos.length} video terindeks</strong> mencakup{' '}
               <strong className="font-semibold text-zinc-700">100% video penghasil sales ({salesCount} video)</strong> +{' '}
-              {nonSalesCount} video ber-views tertinggi &amp; rilisan Nov 2026
+              {nonSalesCount} video ber-views tertinggi &amp; rilisan periode ini
               {totalActiveVideos && totalActiveVideos > videos.length
                 ? ` dari total ${totalActiveVideos.toLocaleString('id-ID')} video aktif (sisanya 0 sales & views rendah).`
                 : '.'}
@@ -142,7 +142,7 @@ export const ContentRankingSection: React.FC<ContentRankingSectionProps> = ({
             <button
               type="button"
               onClick={() => setPublishScope('all')}
-              title="Mencakup 100% video penghasil sales + video ber-views tertinggi periode 1-27 Nov 2026"
+              title="Mencakup 100% video penghasil sales + video ber-views tertinggi periode 1 Nov–4 Des 2026"
               className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
                 publishScope === 'all'
                   ? 'bg-white text-zinc-900 font-semibold shadow-xs'
@@ -160,7 +160,7 @@ export const ContentRankingSection: React.FC<ContentRankingSectionProps> = ({
                   : 'text-zinc-600 hover:text-zinc-900'
               }`}
             >
-              Publish Nov 2026 ({novCount})
+              Publish periode ini ({novCount})
             </button>
           </div>
 

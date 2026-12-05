@@ -1,4 +1,5 @@
 import { NOCODB_TABLES } from '../config/nocodbTables';
+import { UNTAGGED } from '../types/dashboard';
 import {
   ContentFormat,
   ContentPillar,
@@ -57,11 +58,12 @@ export async function fetchDatasetFromNocoDB(): Promise<RealDatasetPayload> {
       publishDate: String(r.publish_date ?? '2026-11-01'),
       productId: String(r.product_id ?? ''),
       productName: String(r.product_name ?? 'Produk Scentplus'),
-      pillar: (r.pillar as ContentPillar) || 'Product Focus AI',
-      hookCategory: (r.hook_category as HookCategory) || 'Product Benefit',
+      // Video yang belum ditag tampil sebagai "Belum ditag", bukan tag default.
+      pillar: (r.pillar as ContentPillar) || (UNTAGGED as ContentPillar),
+      hookCategory: (r.hook_category as HookCategory) || (UNTAGGED as HookCategory),
       hookOpening: String(r.hook_opening ?? ''),
-      format: (r.format as ContentFormat) || 'Product Demo',
-      cta: (r.cta as CtaType) || 'Product-Focused',
+      format: (r.format as ContentFormat) || (UNTAGGED as ContentFormat),
+      cta: (r.cta as CtaType) || (UNTAGGED as CtaType),
       creativeAngle: String(r.creative_angle ?? ''),
       views: Number(r.views ?? 0),
       interactions: Number(r.interactions ?? 0),
@@ -118,13 +120,13 @@ export async function fetchDatasetFromNocoDB(): Promise<RealDatasetPayload> {
     };
   };
 
-  const pulledAt = String(rawSummaries[0]?.pulled_at ?? '28 Nov 2026, 11:38 WIB');
+  const pulledAt = String(rawSummaries[0]?.pulled_at ?? '05 Dec 2026, 12:39 WIB');
 
   return {
     meta: {
       source: 'NocoDB (Scentplus Creative) • TikTok Shop Open API',
       periodStart: '2026-11-01',
-      periodEnd: '2026-11-27',
+      periodEnd: dailyPacing[dailyPacing.length - 1]?.date ?? '2026-11-27',
       pulledAt,
       notes: [],
     },

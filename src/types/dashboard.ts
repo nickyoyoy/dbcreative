@@ -1,5 +1,8 @@
 export type TimeframeFilter = 'daily' | 'weekly' | 'monthly';
 
+// Label untuk video yang belum punya tag pilar/hook/format/CTA.
+export const UNTAGGED = 'Belum ditag';
+
 export type ContentPillar =
   | 'Product Focus AI'
   | 'POV Content'
