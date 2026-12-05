@@ -69,7 +69,7 @@ export const ExecutiveSection: React.FC<ExecutiveSectionProps> = ({
             </div>
 
             <div className="mt-4 flex items-baseline gap-3 flex-wrap">
-              <span className="text-4xl sm:text-5xl font-extrabold tracking-tight text-zinc-900 leading-none tabular-nums-mono">
+              <span className="text-3xl sm:text-4xl 2xl:text-5xl font-extrabold tracking-tight text-zinc-900 leading-none tabular-nums-mono whitespace-nowrap">
                 {formatIdr(summary.gmvActual)}
               </span>
               <span className="text-xs font-bold text-emerald-700 tabular-nums-mono bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
@@ -210,7 +210,7 @@ export const ExecutiveSection: React.FC<ExecutiveSectionProps> = ({
                 Pacing Kumulatif GMV terhadap Target Rp300jt
               </h3>
               <p className="text-xs text-zinc-500 mt-0.5">
-                Akumulasi harian 1-27 November 2026 dari seluruh video resmi @scentplus
+                Akumulasi harian 1 November–4 Desember 2026 dari seluruh video resmi @scentplus
               </p>
             </div>
             <div className="flex items-center gap-4 text-xs text-zinc-500">

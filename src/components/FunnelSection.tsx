@@ -9,7 +9,7 @@ interface FunnelSectionProps {
 }
 
 /** Generates a smooth SVG path for an inverted trapezoid with rounded corners */
-function roundedTrapezoidPath(
+export function roundedTrapezoidPath(
   topL: number,
   topR: number,
   botL: number,

@@ -364,10 +364,12 @@ export const AiInsightSection: React.FC<AiInsightSectionProps> = ({
                     <ActionBadge priority={rec.priority} />
                     <span>{rec.confidence}</span>
                   </div>
-                  <h4 className="text-sm font-bold tracking-tight text-zinc-900 leading-snug">
+                  <h4 className="text-sm font-bold tracking-tight text-zinc-900 leading-snug line-clamp-2 min-h-[2.5rem]">
                     {rec.title}
                   </h4>
-                  <p className="text-xs text-zinc-600 leading-relaxed">{rec.rationale}</p>
+                  <p className="text-xs text-zinc-600 leading-relaxed line-clamp-2 min-h-[2.25rem]">
+                    {rec.rationale}
+                  </p>
                 </div>
 
                 {/* Brief rows */}

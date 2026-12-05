@@ -1,16 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   AlertCircle,
   BarChart3,
   Clock,
   Database,
+  FlaskConical,
   Film,
+  Globe,
   Layers,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
   ShieldCheck,
   Sparkles,
+  Target,
   Upload,
   X,
 } from 'lucide-react';
@@ -48,8 +52,18 @@ import { CreativeGapSection } from './components/CreativeGapSection';
 import { VideoDetailDrawer } from './components/VideoDetailDrawer';
 import { ProductDrilldownDrawer } from './components/ProductDrilldownDrawer';
 import { CsvImportModal } from './components/CsvImportModal';
+import { FunnelPerformanceSection } from './components/FunnelPerformanceSection';
+import { StatusDataSection } from './components/StatusDataSection';
 
-type StudioSection = 'overview' | 'reels' | 'pillars' | 'intelligence';
+type StudioSection =
+  | 'overview'
+  | 'reels'
+  | 'funnel'
+  | 'pillars'
+  | 'market'
+  | 'tes'
+  | 'intelligence'
+  | 'status';
 
 type TagOverride = Pick<
   VideoRecord,
@@ -70,7 +84,7 @@ function loadSavedTags(): Record<string, TagOverride> {
 const NAV_ITEMS: {
   id: StudioSection;
   label: string;
-  group: 'Core Studio' | 'Intelligence';
+  group: 'Core Studio' | 'Intelligence' | 'Sistem';
   subtitle: string;
   icon: React.FC<{ className?: string }>;
 }[] = [
@@ -83,10 +97,17 @@ const NAV_ITEMS: {
   },
   {
     id: 'reels',
-    label: 'Reels & Rankings',
+    label: 'Katalog Video Resmi',
     group: 'Core Studio',
     subtitle: 'Visual 9:16 Wall & Bottom 5',
     icon: Film,
+  },
+  {
+    id: 'funnel',
+    label: 'Performa Funnel',
+    group: 'Core Studio',
+    subtitle: 'TOFU, MOFU, BOFU & daftar video per tahap',
+    icon: Target,
   },
   {
     id: 'pillars',
@@ -102,7 +123,50 @@ const NAV_ITEMS: {
     subtitle: 'Hooks, Gaps & Winning Assets',
     icon: Sparkles,
   },
+  {
+    id: 'market',
+    label: 'Referensi Market',
+    group: 'Intelligence',
+    subtitle: 'Kompetitor, influencer & referensi brief',
+    icon: Globe,
+  },
+  {
+    id: 'tes',
+    label: 'Tes Creative',
+    group: 'Intelligence',
+    subtitle: 'Hipotesis, varian A/B & hasil',
+    icon: FlaskConical,
+  },
+  {
+    id: 'status',
+    label: 'Status Data',
+    group: 'Sistem',
+    subtitle: 'Sumber, cakupan metrik & kualitas data',
+    icon: Activity,
+  },
 ];
+
+function formatShortDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+}
+
+const PLANNED_SECTIONS: Partial<Record<StudioSection, { title: string; points: string[] }>> = {
+  market: {
+    title: 'Referensi Market belum dibuat',
+    points: [
+      'Simpan video sumber dari kompetitor parfum, influencer, FMCG, fashion, dan musik.',
+      'Tautkan setiap referensi ke hook, bukti publik, dan ide adaptasi ke brief.',
+    ],
+  },
+  tes: {
+    title: 'Tes Creative belum dibuat',
+    points: [
+      'Simpan hipotesis, varian A/B, dan satu variabel uji per tes.',
+      'Catat SKU, PIC, tanggal, dan hasil sampai keputusan iterasi.',
+    ],
+  },
+};
 
 export function App() {
   const [payload, setPayload] = useState<RealDatasetPayload | null>(null);
@@ -117,7 +181,7 @@ export function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [selectedPillar, setSelectedPillar] = useState<ContentPillar | 'ALL'>('ALL');
-  const [lastUpdated, setLastUpdated] = useState<string>('28 Nov 2026, 11:38 WIB');
+  const [lastUpdated, setLastUpdated] = useState<string>('05 Dec 2026, 12:39 WIB');
 
   const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null);
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
@@ -291,6 +355,10 @@ export function App() {
 
   const currentNav = NAV_ITEMS.find((n) => n.id === activeSection) ?? NAV_ITEMS[0];
 
+  const periodLabel = payload
+    ? `${formatShortDate(payload.meta.periodStart)} – ${formatShortDate(payload.meta.periodEnd)} 2026`
+    : 'Memuat periode';
+
   const renderSidebarNav = (isMobile = false) => (
     <div className="flex flex-col h-full bg-white">
       {/* Brand Header */}
@@ -343,7 +411,7 @@ export function App() {
 
       {/* Navigation Groups */}
       <nav aria-label="Navigasi Studio" className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
-        {(['Core Studio', 'Intelligence'] as const).map((group) => (
+        {(['Core Studio', 'Intelligence', 'Sistem'] as const).map((group) => (
           <div key={group} className="space-y-1">
             {(isMobile || !sidebarCollapsed) && (
               <div className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
@@ -478,7 +546,7 @@ export function App() {
                   {currentNav.label}
                 </h1>
                 <p className="text-xs text-zinc-500 mt-0.5 truncate">
-                  {syncNotice ?? `${currentNav.subtitle} • 1-27 Nov 2026`}
+                  {syncNotice ?? `${currentNav.subtitle} • ${periodLabel}`}
                 </p>
               </div>
             </div>
@@ -575,6 +643,29 @@ export function App() {
               onResetPillar={() => setSelectedPillar('ALL')}
               onSelectVideo={(v) => setSelectedVideoId(v.id)}
             />
+          ) : activeSection === 'funnel' ? (
+            <FunnelPerformanceSection
+              videos={enrichedAll}
+              onSelectVideo={(v) => setSelectedVideoId(v.id)}
+            />
+          ) : activeSection === 'status' ? (
+            <StatusDataSection
+              meta={payload?.meta}
+              dbMode={dbMode}
+              videos={videos}
+              lastUpdated={lastUpdated}
+            />
+          ) : activeSection === 'market' || activeSection === 'tes' ? (
+            <section className="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs max-w-2xl">
+              <h2 className="text-lg font-bold tracking-tight text-zinc-900">
+                {PLANNED_SECTIONS[activeSection]?.title}
+              </h2>
+              <ul className="mt-3 space-y-2 text-sm text-zinc-600 list-disc pl-5">
+                {PLANNED_SECTIONS[activeSection]?.points.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </section>
           ) : activeSection === 'pillars' ? (
             <>
               <PillarSection
