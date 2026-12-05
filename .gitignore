@@ -6,3 +6,5 @@ dist
 data/raw
 scripts/scentplus-treg-videos.json
 scripts/treg-result.json
+
+scripts/.cache

@@ -180,6 +180,10 @@ export interface VideoRecord {
   unitsSold: number;
   gmv: number;
   replicatedCount: number;
+  // Tag funnel hasil AI atau koreksi manual. Kosong berarti pakai tagger keyword.
+  funnelTag?: string;
+  funnelSource?: 'ai' | 'manual';
+  funnelReason?: string;
   source: 'official_video';
   weeklyMetrics?: PeriodMetricsSlice | null;
   dailyMetrics?: PeriodMetricsSlice | null;

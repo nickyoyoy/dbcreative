@@ -38,6 +38,7 @@ import {
 import {
   fetchDatasetFromNocoDB,
   insertVideosToNocoDB,
+  updateVideoFunnelInNocoDB,
   updateVideoTagInNocoDB,
 } from './utils/nocodbClient';
 import { ExecutiveSection } from './components/ExecutiveSection';
@@ -71,6 +72,16 @@ type TagOverride = Pick<
 >;
 
 const STORAGE_KEY = 'scentplus_video_tags_v1';
+const FUNNEL_STORAGE_KEY = 'scentplus_funnel_tags_v1';
+
+// Koreksi tahap funnel disimpan lokal supaya tetap ada walau kolom NocoDB belum dibuat.
+function loadFunnelOverrides(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(FUNNEL_STORAGE_KEY) || '{}') as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
 
 function loadSavedTags(): Record<string, TagOverride> {
   try {
@@ -171,6 +182,7 @@ const PLANNED_SECTIONS: Partial<Record<StudioSection, { title: string; points: s
 export function App() {
   const [payload, setPayload] = useState<RealDatasetPayload | null>(null);
   const [videos, setVideos] = useState<VideoRecord[]>([]);
+  const [funnelOverrides, setFunnelOverrides] = useState<Record<string, string>>(loadFunnelOverrides);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [dbMode, setDbMode] = useState<'nocodb' | 'local'>('nocodb');
@@ -241,9 +253,19 @@ export function App() {
     };
   }, []);
 
+  const videosWithFunnel = useMemo(
+    () =>
+      videos.map((v) =>
+        funnelOverrides[v.id]
+          ? { ...v, funnelTag: funnelOverrides[v.id], funnelSource: 'manual' as const, funnelReason: 'Dikoreksi tim' }
+          : v
+      ),
+    [videos, funnelOverrides]
+  );
+
   const timeframeVideos = useMemo(
-    () => filterVideosByTimeframe(videos, timeframe),
-    [videos, timeframe]
+    () => filterVideosByTimeframe(videosWithFunnel, timeframe),
+    [videosWithFunnel, timeframe]
   );
 
   const enrichedAll = useMemo(() => enrichVideos(timeframeVideos), [timeframeVideos]);
@@ -318,6 +340,28 @@ export function App() {
         minute: '2-digit',
       }).format(new Date()) + ' WIB'
     );
+  };
+
+  const handleChangeFunnelStage = (videoId: string, stage: string) => {
+    const target = videos.find((v) => v.id === videoId);
+    const next = { ...funnelOverrides, [videoId]: stage };
+    setFunnelOverrides(next);
+    try {
+      localStorage.setItem(FUNNEL_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage quota errors
+    }
+    if (dbMode === 'nocodb' && target?.nocoRecordId) {
+      updateVideoFunnelInNocoDB(target.nocoRecordId, stage)
+        .then(() => {
+          setSyncNotice(`Tahap funnel ${videoId.slice(-6)} tersimpan ke NocoDB`);
+          setTimeout(() => setSyncNotice(null), 2600);
+        })
+        .catch(() => {
+          setSyncNotice('Tahap funnel tersimpan lokal (kolom NocoDB belum ada)');
+          setTimeout(() => setSyncNotice(null), 3200);
+        });
+    }
   };
 
   const handleImportVideos = (newVideos: VideoRecord[]) => {
@@ -647,6 +691,7 @@ export function App() {
             <FunnelPerformanceSection
               videos={enrichedAll}
               onSelectVideo={(v) => setSelectedVideoId(v.id)}
+              onChangeStage={handleChangeFunnelStage}
             />
           ) : activeSection === 'status' ? (
             <StatusDataSection
