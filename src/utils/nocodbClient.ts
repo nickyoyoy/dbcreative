@@ -72,6 +72,9 @@ export async function fetchDatasetFromNocoDB(): Promise<RealDatasetPayload> {
       unitsSold: Number(r.units_sold ?? 0),
       gmv: Number(r.gmv ?? 0),
       replicatedCount: Number(r.replicated_count ?? 0),
+      funnelTag: r.funnel_tag ? String(r.funnel_tag) : undefined,
+      funnelSource: r.funnel_source === 'manual' ? ('manual' as const) : r.funnel_tag ? ('ai' as const) : undefined,
+      funnelReason: r.funnel_reason ? String(r.funnel_reason) : undefined,
       source: 'official_video' as const,
       weeklyMetrics: safeJson<PeriodMetricsSlice>(r.weekly_json as string),
       dailyMetrics: safeJson<PeriodMetricsSlice>(r.daily_json as string),
@@ -163,6 +166,23 @@ export async function updateVideoTagInNocoDB(
   });
   if (!res.ok) {
     throw new Error(`Gagal menyimpan tagging ke NocoDB (${res.status})`);
+  }
+}
+
+// Simpan koreksi tahap funnel. Butuh kolom funnel_tag, funnel_source, funnel_reason di tabel videos.
+export async function updateVideoFunnelInNocoDB(nocoRecordId: number, stage: string): Promise<void> {
+  const res = await fetch(`/api/nocodb/api/v2/tables/${NOCODB_TABLES.videos}/records`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      Id: nocoRecordId,
+      funnel_tag: stage,
+      funnel_source: 'manual',
+      funnel_reason: 'Dikoreksi tim',
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Gagal menyimpan tahap funnel ke NocoDB (${res.status})`);
   }
 }
 

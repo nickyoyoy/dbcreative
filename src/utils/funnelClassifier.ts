@@ -7,9 +7,12 @@ export type FunnelStage = 'TOFU' | 'MOFU' | 'BOFU' | 'Perlu Review';
 
 export const FUNNEL_STAGES: FunnelStage[] = ['TOFU', 'MOFU', 'BOFU', 'Perlu Review'];
 
+export type FunnelSource = 'manual' | 'ai' | 'otomatis';
+
 export interface FunnelClassification {
   stage: FunnelStage;
   reason: string;
+  source: FunnelSource;
 }
 
 // Sinyal ajakan beli, promo, atau checkout.
@@ -39,31 +42,42 @@ function cleanCaption(...parts: string[]): string {
 }
 
 export function classifyFunnel(
-  video: Pick<VideoRecord, 'title' | 'hookOpening' | 'cta'>
+  video: Pick<VideoRecord, 'title' | 'hookOpening' | 'cta'> &
+    Partial<Pick<VideoRecord, 'funnelTag' | 'funnelSource' | 'funnelReason'>>
 ): FunnelClassification {
+  // Koreksi manual dan tag AI menang atas tagger keyword.
+  if (video.funnelTag && (FUNNEL_STAGES as string[]).includes(video.funnelTag)) {
+    const source: FunnelSource = video.funnelSource === 'manual' ? 'manual' : 'ai';
+    return {
+      stage: video.funnelTag as FunnelStage,
+      reason: video.funnelReason || (source === 'manual' ? 'Dikoreksi tim' : 'Hasil analisis AI'),
+      source,
+    };
+  }
   const text = cleanCaption(video.title, video.hookOpening ?? '');
   const hasPurchaseText = PURCHASE_PATTERN.test(text);
   const hasPurchaseCta = PURCHASE_CTAS.has(video.cta);
 
   // Konflik: teks berisi ajakan beli, tapi CTA-nya soft engagement.
   if (hasPurchaseText && video.cta === SOFT_CTA) {
-    return { stage: 'Perlu Review', reason: 'Teks ajakan beli, tapi CTA soft engagement' };
+    return { stage: 'Perlu Review', reason: 'Teks ajakan beli, tapi CTA soft engagement', source: 'otomatis' };
   }
 
   if (hasPurchaseText || hasPurchaseCta) {
     return {
       stage: 'BOFU',
       reason: hasPurchaseText ? 'Ada kata promo atau checkout' : 'CTA promo / bundle',
+      source: 'otomatis',
     };
   }
 
   if (PRODUCT_PATTERN.test(text)) {
-    return { stage: 'MOFU', reason: 'Menyebut nama produk' };
+    return { stage: 'MOFU', reason: 'Menyebut nama produk', source: 'otomatis' };
   }
 
   if (video.cta === PRODUCT_CTA) {
-    return { stage: 'MOFU', reason: 'CTA produk, membantu memilih' };
+    return { stage: 'MOFU', reason: 'CTA produk, membantu memilih', source: 'otomatis' };
   }
 
-  return { stage: 'TOFU', reason: 'Tidak ada sinyal produk atau promo' };
+  return { stage: 'TOFU', reason: 'Tidak ada sinyal produk atau promo', source: 'otomatis' };
 }

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { EnrichedVideo } from '../types/dashboard';
-import { FUNNEL_STAGES, FunnelStage, classifyFunnel } from '../utils/funnelClassifier';
+import { FUNNEL_STAGES, FunnelSource, FunnelStage, classifyFunnel } from '../utils/funnelClassifier';
 import { formatIdr, formatNumber, formatPct } from '../utils/analyticsEngine';
 import { roundedTrapezoidPath } from './FunnelSection';
 import { TikTokThumbnail } from './TikTokPreview';
@@ -8,6 +8,7 @@ import { TikTokThumbnail } from './TikTokPreview';
 interface FunnelPerformanceSectionProps {
   videos: EnrichedVideo[];
   onSelectVideo: (video: EnrichedVideo) => void;
+  onChangeStage: (videoId: string, stage: string) => void;
 }
 
 interface StageSummary {
@@ -28,9 +29,22 @@ const STAGE_HINT: Record<FunnelStage, string> = {
 
 const LIST_LIMIT = 15;
 
+const SOURCE_LABEL: Record<FunnelSource, string> = {
+  manual: 'Dikoreksi tim',
+  ai: 'Analisis AI',
+  otomatis: 'Kata kunci',
+};
+
+const SOURCE_STYLE: Record<FunnelSource, string> = {
+  manual: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  ai: 'bg-zinc-900 text-white border-zinc-900',
+  otomatis: 'bg-zinc-50 text-zinc-600 border-zinc-200',
+};
+
 export const FunnelPerformanceSection: React.FC<FunnelPerformanceSectionProps> = ({
   videos,
   onSelectVideo,
+  onChangeStage,
 }) => {
   const [listStage, setListStage] = useState<FunnelStage>('TOFU');
 
@@ -62,14 +76,14 @@ export const FunnelPerformanceSection: React.FC<FunnelPerformanceSectionProps> =
 
   // Daftar per tahap, diurutkan dari views terbanyak.
   const stageLists = useMemo(() => {
-    const lists: Record<FunnelStage, { video: EnrichedVideo; reason: string }[]> = {
+    const lists: Record<FunnelStage, { video: EnrichedVideo; reason: string; source: FunnelSource }[]> = {
       TOFU: [],
       MOFU: [],
       BOFU: [],
       'Perlu Review': [],
     };
     for (const { video, result } of classified) {
-      lists[result.stage].push({ video, reason: result.reason });
+      lists[result.stage].push({ video, reason: result.reason, source: result.source });
     }
     for (const key of FUNNEL_STAGES) {
       lists[key].sort((a, b) => b.video.views - a.video.views);
@@ -118,7 +132,7 @@ export const FunnelPerformanceSection: React.FC<FunnelPerformanceSectionProps> =
           Performa Funnel
         </h2>
         <p className="text-xs text-zinc-500 mt-0.5">
-          Tag TOFU, MOFU, BOFU dibuat otomatis dari kata kunci caption dan CTA. Ini tahap awal dan perlu direview tim.
+          Tag TOFU, MOFU, BOFU berasal dari tiga sumber: koreksi tim, analisis AI, atau kata kunci caption dan CTA. Tahap dari AI dan kata kunci masih perlu direview. Ubah tahap lewat menu di tiap video.
         </p>
       </div>
 
@@ -389,7 +403,7 @@ export const FunnelPerformanceSection: React.FC<FunnelPerformanceSectionProps> =
           <p className="px-4 py-6 text-xs text-zinc-500">Belum ada video di tahap ini.</p>
         ) : (
           <ul className="divide-y divide-zinc-100">
-            {visibleList.map(({ video, reason }) => (
+            {visibleList.map(({ video, reason, source }) => (
               <li key={video.id} className="flex items-center gap-4 px-4 py-3 hover:bg-zinc-50 transition-colors">
                 <TikTokThumbnail
                   videoUrl={video.videoUrl}
@@ -408,6 +422,11 @@ export const FunnelPerformanceSection: React.FC<FunnelPerformanceSectionProps> =
                     <div className="text-xs text-zinc-500 mt-0.5 truncate">
                       {reason} · CTA {video.cta} · {video.productName}
                     </div>
+                    <div className="mt-1">
+                      <span className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium border ${SOURCE_STYLE[source]}`}>
+                        {SOURCE_LABEL[source]}
+                      </span>
+                    </div>
                   </div>
                   <div className="text-right shrink-0">
                     <div className="text-sm font-semibold text-zinc-900 tabular-nums-mono">
@@ -418,6 +437,20 @@ export const FunnelPerformanceSection: React.FC<FunnelPerformanceSectionProps> =
                     </div>
                   </div>
                 </button>
+                <label className="shrink-0">
+                  <span className="sr-only">Ubah tahap funnel</span>
+                  <select
+                    value={listStage}
+                    onChange={(e) => onChangeStage(video.id, e.target.value)}
+                    className="text-xs border border-zinc-200 rounded-md bg-white px-2 py-1 text-zinc-700 hover:border-zinc-300"
+                  >
+                    {FUNNEL_STAGES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </li>
             ))}
           </ul>
