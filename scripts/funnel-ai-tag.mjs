@@ -4,28 +4,33 @@
 //
 // Env:
 //   yt-dlp             wajib (pip install yt-dlp), untuk ambil audio dari link TikTok
-//   OPENAI_API_KEY     opsional, transkrip suara (Whisper API). WHISPER_BASE_URL bisa diganti.
+//   GROQ_API_KEY       opsional, transkrip suara lewat Groq Whisper (diutamakan bila ada)
+//   OPENAI_API_KEY     opsional, transkrip suara lewat OpenAI Whisper. WHISPER_BASE_URL bisa diganti.
 //   ANTHROPIC_API_KEY  opsional, klasifikasi tahap funnel
 // Tanpa key, step terkait dilewati dan kolomnya dikosongkan.
 //
 // Input : data/raw/funnel-review/sampel-tag-30.csv
-// Output: data/raw/funnel-review/hasil-ai-30.csv (tag_ai, confidence, alasan, dibandingkan tag_karin bila sudah diisi)
+// Output: data/raw/funnel-review/hasil-transkrip-30.csv (tag_ai, confidence, alasan, dibandingkan tag_karin bila sudah diisi)
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-const OPENAI_KEY = process.env.OPENAI_API_KEY || '';
-const WHISPER_BASE = process.env.WHISPER_BASE_URL || 'https://api.openai.com/v1';
+const GROQ_KEY = process.env.GROQ_API_KEY || '';
+// Groq dipakai bila ada GROQ_API_KEY, selain itu OpenAI. Model bisa diganti lewat WHISPER_MODEL.
+const OPENAI_KEY = GROQ_KEY || process.env.OPENAI_API_KEY || '';
+const WHISPER_BASE = process.env.WHISPER_BASE_URL || (GROQ_KEY ? 'https://api.groq.com/openai/v1' : 'https://api.openai.com/v1');
+const WHISPER_MODEL = process.env.WHISPER_MODEL || (GROQ_KEY ? 'whisper-large-v3-turbo' : 'whisper-1');
 const ANTHROPIC_KEY = process.env.ANTHROPIC_API_KEY || '';
 const MODEL = process.env.FUNNEL_MODEL || 'claude-haiku-5-5';
 
 const args = new Map(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
 const LIMIT = Number(args.get('limit') || 0);
 const DOWNLOAD_ONLY = args.has('download-only');
+const ALL = args.has('all'); // semua video dari NocoDB, bukan hanya sampel
 
 const IN_CSV = 'data/raw/funnel-review/sampel-tag-30.csv';
-const OUT_CSV = 'data/raw/funnel-review/hasil-ai-30.csv';
+const OUT_CSV = ALL ? 'data/raw/funnel-review/hasil-transkrip-all.csv' : 'data/raw/funnel-review/hasil-transkrip-30.csv';
 const RUBRIC = fs.readFileSync('data/raw/funnel-review/rubrik-draft.md', 'utf8');
 const CACHE = path.resolve('scripts/.cache/funnel');
 fs.mkdirSync(CACHE, { recursive: true });
@@ -68,23 +73,42 @@ function downloadVideo(videoId) {
   return got ? path.join(CACHE, got) : '';
 }
 
+// Whisper sering "berhalusinasi" frasa umum saat audio hanya musik atau hening.
+// Frasa-frasa ini dibuang; kalau tidak ada sisa ucapan, transkrip dianggap kosong.
+const HALLUCINATION =
+  /terima kasih( telah menonton)?|sampai jumpa( di video selanjutnya)?|selamat menikmati|sub indo by \S+|intro|subtitle by \S+|jangan lupa subscribe|thanks for watching/gi;
+
+function cleanTranscript(text) {
+  const rest = text.replace(HALLUCINATION, ' ').replace(/[\s.,!?-]+/g, ' ').trim();
+  return rest.length >= 15 ? text.trim() : '';
+}
+
 async function transcribe(videoId, file) {
   const cacheFile = path.join(CACHE, `${videoId}.txt`);
   if (fs.existsSync(cacheFile)) return fs.readFileSync(cacheFile, 'utf8');
   if (!OPENAI_KEY || !file) return '';
-  const form = new FormData();
-  form.append('model', 'whisper-1');
-  form.append('language', 'id');
-  form.append('file', new Blob([fs.readFileSync(file)]), path.basename(file));
-  const res = await fetch(`${WHISPER_BASE}/audio/transcriptions`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${OPENAI_KEY}` },
-    body: form,
-  });
-  if (!res.ok) { console.warn(`  transkrip gagal ${videoId}: ${res.status}`); return ''; }
-  const text = (await res.json()).text || '';
-  fs.writeFileSync(cacheFile, text, 'utf8');
-  return text;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const form = new FormData();
+    form.append('model', WHISPER_MODEL);
+    form.append('language', 'id');
+    form.append('file', new Blob([fs.readFileSync(file)]), path.basename(file));
+    const res = await fetch(`${WHISPER_BASE}/audio/transcriptions`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${OPENAI_KEY}` },
+      body: form,
+    });
+    if (res.status === 429) { // kena batas laju, tunggu lalu coba lagi
+      const wait = Number(res.headers.get('retry-after')) || 15 * (attempt + 1);
+      console.warn(`  batas laju, tunggu ${wait} detik`);
+      await sleep(wait * 1000);
+      continue;
+    }
+    if (!res.ok) { console.warn(`  transkrip gagal ${videoId}: ${res.status}`); return ''; }
+    const text = cleanTranscript((await res.json()).text || '');
+    fs.writeFileSync(cacheFile, text, 'utf8');
+    return text;
+  }
+  return '';
 }
 
 async function classify(r, transcript) {
@@ -112,12 +136,26 @@ Balas HANYA JSON: {"tag":"TOFU|MOFU|BOFU|Perlu Review","confidence":0-1,"alasan"
 }
 
 async function main() {
-  const [header, ...data] = parseCsv(fs.readFileSync(IN_CSV, 'utf8'));
-  const col = (n) => header.findIndex((h) => h.startsWith(n));
-  let items = data.map((c) => ({
-    id: c[col('video_id')], caption: c[col('judul_caption')], cta: c[col('cta')], produk: c[col('produk')],
-    otomatis: c[col('tag_otomatis')], karin: c[col('tag_karin')] || '',
-  }));
+  let items;
+  if (ALL) {
+    const base = process.env.NOCODB_URL, token = process.env.NOCODB_TOKEN;
+    if (!base || !token) throw new Error('NOCODB_URL / NOCODB_TOKEN belum diset');
+    const rows = [];
+    for (let off = 0; ; off += 200) {
+      const r = await fetch(`${base}/api/v2/tables/mzq0zxoskr7u3i3/records?limit=200&offset=${off}&fields=video_id,title,cta,product_name,funnel_tag`, { headers: { 'xc-token': token } });
+      const j = await r.json();
+      rows.push(...j.list);
+      if (j.pageInfo?.isLastPage !== false || !j.list.length) break;
+    }
+    items = rows.map((r) => ({ id: String(r.video_id), caption: r.title || '', cta: r.cta || '', produk: r.product_name || '', otomatis: r.funnel_tag || '', karin: '' }));
+  } else {
+    const [header, ...data] = parseCsv(fs.readFileSync(IN_CSV, 'utf8'));
+    const col = (n) => header.findIndex((h) => h.startsWith(n));
+    items = data.map((c) => ({
+      id: c[col('video_id')], caption: c[col('judul_caption')], cta: c[col('cta')], produk: c[col('produk')],
+      otomatis: c[col('tag_otomatis')], karin: c[col('tag_karin')] || '',
+    }));
+  }
   if (LIMIT) items = items.slice(0, LIMIT);
 
   const out = [['video_id', 'tag_otomatis', 'tag_ai', 'confidence', 'alasan', 'tag_karin', 'transkrip']];
@@ -129,7 +167,7 @@ async function main() {
     const transcript = await transcribe(r.id, file);
     const ai = await classify(r, transcript);
     console.log(`transkrip=${transcript ? 'ya' : 'kosong'} ai=${ai?.tag ?? '-'}`);
-    out.push([r.id, r.otomatis, ai?.tag ?? '', ai?.confidence ?? '', ai?.alasan ?? '', r.karin, transcript.slice(0, 300)]);
+    out.push([r.id, r.otomatis, ai?.tag ?? '', ai?.confidence ?? '', ai?.alasan ?? '', r.karin, ALL ? transcript : transcript.slice(0, 300)]);
   }
   if (!DOWNLOAD_ONLY) {
     fs.writeFileSync(OUT_CSV, '\uFEFF' + out.map((r) => r.map(csvCell).join(',')).join('\n'), 'utf8');

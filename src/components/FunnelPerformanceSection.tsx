@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { EnrichedVideo } from '../types/dashboard';
+import { EnrichedVideo, VideoRecord } from '../types/dashboard';
+import { FunnelMixSection } from './FunnelMixSection';
 import { FUNNEL_STAGES, FunnelSource, FunnelStage, classifyFunnel } from '../utils/funnelClassifier';
 import { formatIdr, formatNumber, formatPct } from '../utils/analyticsEngine';
 import { roundedTrapezoidPath } from './FunnelSection';
@@ -9,6 +10,9 @@ interface FunnelPerformanceSectionProps {
   videos: EnrichedVideo[];
   onSelectVideo: (video: EnrichedVideo) => void;
   onChangeStage: (videoId: string, stage: string) => void;
+  // Semua video (metrik bulan berjalan) dan tanggal data terakhir, untuk analisis komposisi.
+  allVideos: VideoRecord[];
+  asOfDate: string;
 }
 
 interface StageSummary {
@@ -45,6 +49,8 @@ export const FunnelPerformanceSection: React.FC<FunnelPerformanceSectionProps> =
   videos,
   onSelectVideo,
   onChangeStage,
+  allVideos,
+  asOfDate,
 }) => {
   const [listStage, setListStage] = useState<FunnelStage>('TOFU');
 
@@ -370,6 +376,15 @@ export const FunnelPerformanceSection: React.FC<FunnelPerformanceSectionProps> =
           );
         })}
       </div>
+
+      <FunnelMixSection
+        videos={allVideos}
+        asOfDate={asOfDate}
+        onOpenVideo={(id) => {
+          const target = videos.find((v) => v.id === id);
+          if (target) onSelectVideo(target);
+        }}
+      />
 
       <div className="bg-white border border-zinc-200 rounded-xl shadow-xs">
         <div className="px-4 py-3 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

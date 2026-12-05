@@ -692,6 +692,8 @@ export function App() {
               videos={enrichedAll}
               onSelectVideo={(v) => setSelectedVideoId(v.id)}
               onChangeStage={handleChangeFunnelStage}
+              allVideos={videosWithFunnel}
+              asOfDate={payload?.meta.periodEnd ?? new Date().toISOString().slice(0, 10)}
             />
           ) : activeSection === 'status' ? (
             <StatusDataSection
