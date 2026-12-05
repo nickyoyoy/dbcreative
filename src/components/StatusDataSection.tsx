@@ -26,7 +26,7 @@ const STATUS_STYLE: Record<CoverageStatus, string> = {
 // Cakupan metrik dibandingkan dengan brief IT. Status ini ditulis manual dan perlu diperbarui saat sumber bertambah.
 const COVERAGE_ROWS: CoverageRow[] = [
   { metric: 'Views, klik produk, pesanan, GMV', status: 'Tersedia', note: 'Agregat per video dari TikTok Shop Open API' },
-  { metric: 'Tag funnel TOFU / MOFU / BOFU', status: 'Sebagian', note: 'Dari koreksi tim, analisis AI (sampel), atau keyword dan CTA. Belum divalidasi tim' },
+  { metric: 'Tag funnel TOFU / MOFU / BOFU', status: 'Sebagian', note: 'Dari koreksi tim, analisis AI dari caption dan CTA, atau keyword dan CTA. Belum divalidasi tim' },
   { metric: 'Retensi 3 detik dan persentase ditonton', status: 'Belum tersedia', note: 'Belum ada field di dataset' },
   { metric: 'Share dan save per 1.000 views', status: 'Belum tersedia', note: 'Belum ada field di dataset' },
   { metric: 'Snapshot 24 jam, 72 jam, 7 hari', status: 'Belum tersedia', note: 'Data hanya agregat periode' },

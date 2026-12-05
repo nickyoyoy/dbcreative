@@ -3,6 +3,7 @@
 // Pakai:
 //   node --env-file=.env scripts/import-funnel-ai-tags.mjs           (dry-run, tidak menulis apa pun)
 //   node --env-file=.env scripts/import-funnel-ai-tags.mjs --apply   (buat kolom bila belum ada, lalu tulis tag)
+//   Tambahkan --file=<path csv> untuk memakai file hasil lain (default hasil-ai-30.csv)
 //
 // Sumber : data/raw/funnel-review/hasil-ai-30.csv (kolom video_id, tag_ai, alasan)
 // Aturan : tag yang sudah dikoreksi manual (funnel_source = manual) tidak ditimpa.
@@ -43,7 +44,9 @@ function parseCsv(text) {
   return rows;
 }
 
-const [header, ...data] = parseCsv(fs.readFileSync('data/raw/funnel-review/hasil-ai-30.csv', 'utf8'));
+const fileArg = process.argv.find((a) => a.startsWith('--file='));
+const CSV_PATH = fileArg ? fileArg.slice(7) : 'data/raw/funnel-review/hasil-ai-30.csv';
+const [header, ...data] = parseCsv(fs.readFileSync(CSV_PATH, 'utf8'));
 const idx = (n) => header.indexOf(n);
 const tags = data
   .map((r) => ({ id: r[idx('video_id')], tag: r[idx('tag_ai')], reason: r[idx('alasan')] }))
