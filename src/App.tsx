@@ -3,7 +3,6 @@ import {
   Activity,
   AlertCircle,
   BarChart3,
-  ClipboardCheck,
   Clock,
   Database,
   FlaskConical,
@@ -56,13 +55,11 @@ import { ProductDrilldownDrawer } from './components/ProductDrilldownDrawer';
 import { CsvImportModal } from './components/CsvImportModal';
 import { FunnelPerformanceSection } from './components/FunnelPerformanceSection';
 import { StatusDataSection } from './components/StatusDataSection';
-import { FunnelReviewSampleSection } from './components/FunnelReviewSampleSection';
 
 type StudioSection =
   | 'overview'
   | 'reels'
   | 'funnel'
-  | 'review'
   | 'pillars'
   | 'market'
   | 'tes'
@@ -122,13 +119,6 @@ const NAV_ITEMS: {
     group: 'Core Studio',
     subtitle: 'TOFU, MOFU, BOFU & daftar video per tahap',
     icon: Target,
-  },
-  {
-    id: 'review',
-    label: 'Review Tag Funnel',
-    group: 'Core Studio',
-    subtitle: 'Sampel video untuk dicek Karin',
-    icon: ClipboardCheck,
   },
   {
     id: 'pillars',
@@ -705,8 +695,6 @@ export function App() {
               allVideos={videosWithFunnel}
               asOfDate={payload?.meta.periodEnd ?? new Date().toISOString().slice(0, 10)}
             />
-          ) : activeSection === 'review' ? (
-            <FunnelReviewSampleSection />
           ) : activeSection === 'status' ? (
             <StatusDataSection
               meta={payload?.meta}
