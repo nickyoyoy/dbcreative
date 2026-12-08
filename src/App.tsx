@@ -58,6 +58,7 @@ import { CsvImportModal } from './components/CsvImportModal';
 import { FunnelPerformanceSection } from './components/FunnelPerformanceSection';
 import { StatusDataSection } from './components/StatusDataSection';
 import { DateRangePicker, DateRangeValue, buildPresetRange } from './components/DateRangePicker';
+import { MarketReferenceSection } from './components/MarketReferenceSection';
 
 type StudioSection =
   | 'overview'
@@ -792,7 +793,9 @@ export function App() {
               videos={videos}
               lastUpdated={lastUpdated}
             />
-          ) : activeSection === 'market' || activeSection === 'tes' ? (
+          ) : activeSection === 'market' ? (
+            <MarketReferenceSection />
+          ) : activeSection === 'tes' ? (
             <section className="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs max-w-2xl">
               <h2 className="text-lg font-bold tracking-tight text-zinc-900">
                 {PLANNED_SECTIONS[activeSection]?.title}
