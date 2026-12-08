@@ -30,12 +30,16 @@ jobs:
         run: node scripts/sync-from-pusat.mjs --apply
 
       - name: Tarik cover lokal untuk video baru (bila TREG_TOKEN diset)
-        if: ${{ secrets.TREG_TOKEN != '' }}
         env:
           TREG_TOKEN: ${{ secrets.TREG_TOKEN }}
           NOCODB_URL: ${{ secrets.NOCODB_URL }}
           NOCODB_TOKEN: ${{ secrets.NOCODB_TOKEN }}
-        run: node scripts/fetch-all-covers-local.mjs
+        run: |
+          if [ -n "$TREG_TOKEN" ]; then
+            node scripts/fetch-all-covers-local.mjs
+          else
+            echo "TREG_TOKEN tidak diset, lewati tarik cover."
+          fi
 
       - name: Commit & push pembaruan dataset dan cover
         run: |
