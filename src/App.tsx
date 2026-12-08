@@ -20,7 +20,9 @@ import {
 } from 'lucide-react';
 import {
   ContentPillar,
+  DailyPacingPoint,
   EnrichedVideo,
+  PeriodTotals,
   ProductMetrics,
   RealDatasetPayload,
   TimeframeFilter,
@@ -55,6 +57,7 @@ import { ProductDrilldownDrawer } from './components/ProductDrilldownDrawer';
 import { CsvImportModal } from './components/CsvImportModal';
 import { FunnelPerformanceSection } from './components/FunnelPerformanceSection';
 import { StatusDataSection } from './components/StatusDataSection';
+import { DateRangePicker, DateRangeValue, buildPresetRange } from './components/DateRangePicker';
 
 type StudioSection =
   | 'overview'
@@ -188,7 +191,9 @@ export function App() {
   const [dbMode, setDbMode] = useState<'nocodb' | 'local'>('nocodb');
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
-  const [timeframe, setTimeframe] = useState<TimeframeFilter>('monthly');
+  const [dateRange, setDateRange] = useState<DateRangeValue>(() =>
+    buildPresetRange('all', '2026-11-01', '2026-12-07')
+  );
   const [activeSection, setActiveSection] = useState<StudioSection>('overview');
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
@@ -217,6 +222,15 @@ export function App() {
         setPayload(data);
         setVideos(data.videos);
         setLastUpdated(data.meta.pulledAt);
+        if (data.dailyPacing.length > 0) {
+          setDateRange(
+            buildPresetRange(
+              'all',
+              data.dailyPacing[0].date,
+              data.dailyPacing[data.dailyPacing.length - 1].date
+            )
+          );
+        }
         setDbMode('nocodb');
         setLoadError(null);
       })
@@ -235,6 +249,15 @@ export function App() {
             setPayload(data);
             setVideos(hydratedVideos);
             setLastUpdated(data.meta.pulledAt);
+            if (data.dailyPacing.length > 0) {
+              setDateRange(
+                buildPresetRange(
+                  'all',
+                  data.dailyPacing[0].date,
+                  data.dailyPacing[data.dailyPacing.length - 1].date
+                )
+              );
+            }
             setDbMode('local');
             setLoadError(null);
           });
@@ -264,6 +287,43 @@ export function App() {
     [videos, funnelOverrides]
   );
 
+  const minDate = payload?.dailyPacing?.[0]?.date ?? payload?.meta.periodStart ?? '2026-11-01';
+  const maxDate =
+    payload?.dailyPacing?.[payload.dailyPacing.length - 1]?.date ??
+    payload?.meta.periodEnd ??
+    '2026-12-07';
+
+  const availableDates = useMemo(
+    () => new Set((payload?.dailyPacing ?? []).map((p) => p.date)),
+    [payload?.dailyPacing]
+  );
+
+  const timeframe: TimeframeFilter = useMemo(() => {
+    if (dateRange.from === dateRange.to && dateRange.to === maxDate) return 'daily';
+    if (dateRange.preset === 'last_7') return 'weekly';
+    if (dateRange.preset === 'this_month' && dateRange.from.slice(0, 7) === maxDate.slice(0, 7) && Number(maxDate.slice(8, 10)) <= 7) {
+      return 'weekly';
+    }
+    return 'monthly';
+  }, [dateRange, maxDate]);
+
+  const filteredPacing: DailyPacingPoint[] = useMemo(() => {
+    const pts = (payload?.dailyPacing ?? []).filter(
+      (p) => p.date >= dateRange.from && p.date <= dateRange.to
+    );
+    if (pts.length === 0) return [];
+    const dailyTarget = 300_000_000 / 30;
+    let cum = 0;
+    return pts.map((p, idx) => {
+      cum += p.dailyGmv;
+      return {
+        ...p,
+        cumulativeGmv: cum,
+        targetPacing: Math.round(dailyTarget * (idx + 1)),
+      };
+    });
+  }, [payload?.dailyPacing, dateRange.from, dateRange.to]);
+
   const timeframeVideos = useMemo(
     () => filterVideosByTimeframe(videosWithFunnel, timeframe),
     [videosWithFunnel, timeframe]
@@ -283,11 +343,45 @@ export function App() {
     [enrichedAll, selectedPillar]
   );
 
-  const exactTotals = payload ? payload.totals[timeframe] : undefined;
+  const exactTotals: PeriodTotals | undefined = useMemo(() => {
+    if (!payload) return undefined;
+    if (dateRange.preset === 'all') return payload.totals.monthly;
+    if (dateRange.preset === 'last_7') return payload.totals.weekly;
+    if (dateRange.from === dateRange.to && dateRange.to === maxDate) return payload.totals.daily;
+    if (filteredPacing.length === 0) return payload.totals[timeframe];
+
+    const totalGmv = filteredPacing.reduce((a, p) => a + p.dailyGmv, 0);
+    const totalViews = filteredPacing.reduce((a, p) => a + p.views, 0);
+    const totalOrders = filteredPacing.reduce((a, p) => a + p.orders, 0);
+    const base = payload.totals[timeframe];
+    const ratio = base.totalViews > 0 ? totalViews / base.totalViews : 1;
+    const publishedInPeriod = videosWithFunnel.filter(
+      (v) => v.publishDate >= dateRange.from && v.publishDate <= dateRange.to
+    ).length;
+
+    return {
+      totalGmv,
+      totalViews,
+      totalClicks: Math.round(base.totalClicks * ratio),
+      totalOrders,
+      totalUnits: Math.max(totalOrders, Math.round(base.totalUnits * ratio)),
+      activeVideos: base.activeVideos,
+      publishedInPeriod,
+      salesGeneratingCount: Math.min(base.activeVideos, Math.round(base.salesGeneratingCount * Math.min(1.2, ratio))),
+    };
+  }, [payload, dateRange, maxDate, filteredPacing, timeframe, videosWithFunnel]);
+
+  const rangeDaysCount = Math.max(1, filteredPacing.length);
+  const rangeTarget = useMemo(() => {
+    if (dateRange.preset === 'this_month' || dateRange.preset === 'last_month' || dateRange.preset === 'all' || dateRange.preset === 'last_30') {
+      return 300_000_000;
+    }
+    return Math.round((300_000_000 / 30) * rangeDaysCount);
+  }, [dateRange.preset, rangeDaysCount]);
 
   const summary = useMemo(
-    () => computeExecutiveSummary(enrichedAll, timeframe, exactTotals),
-    [enrichedAll, timeframe, exactTotals]
+    () => computeExecutiveSummary(enrichedAll, timeframe, exactTotals, rangeTarget),
+    [enrichedAll, timeframe, exactTotals, rangeTarget]
   );
   const pillars = useMemo(() => computePillarMetrics(enrichedAll), [enrichedAll]);
   const products = useMemo(
@@ -300,9 +394,10 @@ export function App() {
     [enrichedAll, payload?.products, timeframe, summary.gmvActual]
   );
   const hooks = useMemo(() => computeHookMetrics(enrichedAll), [enrichedAll]);
+  const rangeLabelText = `${dateRange.label} (${formatShortDate(dateRange.from)} – ${formatShortDate(dateRange.to)} 2026)`;
   const dailyInsight = useMemo(
-    () => generateDailyAiInsight(enrichedAll, summary, pillars, products, hooks, timeframe),
-    [enrichedAll, summary, pillars, products, hooks, timeframe]
+    () => generateDailyAiInsight(enrichedAll, summary, pillars, products, hooks, timeframe, rangeLabelText),
+    [enrichedAll, summary, pillars, products, hooks, timeframe, rangeLabelText]
   );
 
   const selectedVideo: EnrichedVideo | null = useMemo(
@@ -415,7 +510,7 @@ export function App() {
   const currentNav = NAV_ITEMS.find((n) => n.id === activeSection) ?? NAV_ITEMS[0];
 
   const periodLabel = payload
-    ? `${formatShortDate(payload.meta.periodStart)} – ${formatShortDate(payload.meta.periodEnd)} 2026`
+    ? `${formatShortDate(dateRange.from)} – ${formatShortDate(dateRange.to)} 2026`
     : 'Memuat periode';
 
   const renderSidebarNav = (isMobile = false) => (
@@ -611,35 +706,13 @@ export function App() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div
-                role="group"
-                aria-label="Filter Periode"
-                className="inline-flex items-center bg-zinc-100 p-0.5 rounded-lg border border-zinc-200"
-              >
-                {(
-                  [
-                    { id: 'daily', label: 'Daily' },
-                    { id: 'weekly', label: 'Weekly' },
-                    { id: 'monthly', label: 'Monthly (MTD)' },
-                  ] as const
-                ).map((item) => {
-                  const active = timeframe === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setTimeframe(item.id)}
-                      className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
-                        active
-                          ? 'bg-white text-zinc-900 font-semibold shadow-2xs'
-                          : 'text-zinc-600 hover:text-zinc-900'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <DateRangePicker
+                value={dateRange}
+                onChange={setDateRange}
+                minDate={minDate}
+                maxDate={maxDate}
+                availableDates={availableDates}
+              />
 
               <button
                 type="button"
@@ -679,7 +752,8 @@ export function App() {
                 summary={summary}
                 videos={enrichedAll}
                 timeframe={timeframe}
-                dailyPacing={payload?.dailyPacing}
+                dailyPacing={filteredPacing}
+                periodLabel={dateRange.label}
               />
 
               <AiInsightSection

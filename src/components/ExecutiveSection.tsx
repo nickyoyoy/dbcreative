@@ -26,6 +26,7 @@ interface ExecutiveSectionProps {
   videos: EnrichedVideo[];
   timeframe: TimeframeFilter;
   dailyPacing?: DailyPacingPoint[];
+  periodLabel?: string;
 }
 
 type PacingView = 'nov' | 'dec' | 'all';
@@ -89,6 +90,7 @@ export const ExecutiveSection: React.FC<ExecutiveSectionProps> = ({
   videos,
   timeframe,
   dailyPacing,
+  periodLabel,
 }) => {
   const [pacingView, setPacingView] = useState<PacingView>('dec');
   const rawPacing =
@@ -321,19 +323,21 @@ export const ExecutiveSection: React.FC<ExecutiveSectionProps> = ({
       )}
 
       {/* Main Hero Chart: Cumulative GMV Pacing */}
-      {timeframe === 'monthly' && (
+      {pacingData.length > 0 && (
         <div className="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
             <div>
               <h3 className="text-base font-bold tracking-tight text-zinc-900">
-                Pacing Kumulatif GMV terhadap Target Rp300jt
+                Pacing Kumulatif GMV terhadap Target {formatIdr(summary.gmvTarget, true)}
               </h3>
               <p className="text-xs text-zinc-500 mt-0.5">
                 {hasMultipleMonths && pacingView === 'nov'
                   ? 'Akumulasi harian 1–30 November 2026 (Final) dari seluruh video resmi @scentplus'
                   : hasMultipleMonths && pacingView === 'dec'
                     ? 'Akumulasi harian 1–7 Desember 2026 (MTD) dari seluruh video resmi @scentplus'
-                    : 'Akumulasi harian 1 November–7 Desember 2026 dari seluruh video resmi @scentplus'}
+                    : periodLabel
+                      ? `Akumulasi harian (${periodLabel}) dari seluruh video resmi @scentplus`
+                      : 'Akumulasi harian dari seluruh video resmi @scentplus'}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500">

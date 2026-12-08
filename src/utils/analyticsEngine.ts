@@ -199,9 +199,10 @@ export function enrichVideos(videos: VideoRecord[]): EnrichedVideo[] {
 export function computeExecutiveSummary(
   videos: EnrichedVideo[],
   timeframe: TimeframeFilter,
-  exactTotals?: PeriodTotals
+  exactTotals?: PeriodTotals,
+  targetOverride?: number
 ): ExecutiveSummary {
-  const gmvTarget = getTargetForTimeframe(timeframe);
+  const gmvTarget = targetOverride ?? getTargetForTimeframe(timeframe);
   const gmvActual = exactTotals ? exactTotals.totalGmv : videos.reduce((acc, v) => acc + v.gmv, 0);
   const paidOrders = exactTotals ? exactTotals.totalOrders : videos.reduce((acc, v) => acc + v.paidOrders, 0);
   const unitsSold = exactTotals ? exactTotals.totalUnits : videos.reduce((acc, v) => acc + v.unitsSold, 0);
@@ -538,14 +539,16 @@ export function generateDailyAiInsight(
   pillars: PillarMetrics[],
   products: ProductMetrics[],
   hooks: HookMetrics[],
-  timeframe: TimeframeFilter
+  timeframe: TimeframeFilter,
+  periodLabelOverride?: string
 ): DailyAiInsight {
   const periodLabel =
-    timeframe === 'daily'
+    periodLabelOverride ??
+    (timeframe === 'daily'
       ? 'Harian (7 Des 2026)'
       : timeframe === 'weekly'
         ? 'Mingguan (1–7 Des 2026)'
-        : 'Bulanan MTD (1 Nov–7 Des 2026)';
+        : 'Bulanan MTD (1 Nov–7 Des 2026)');
 
   const sortedByGmv = [...videos].sort((a, b) => b.gmv - a.gmv);
   const bestContent = sortedByGmv[0] ?? null;
