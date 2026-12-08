@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ExternalLink, Plus, Search, Trash2, Upload } from 'lucide-react';
+import { ExternalLink, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { TikTokEmbedPlayer, TikTokThumbnail } from './TikTokPreview';
 import {
   INITIAL_MARKET_REFERENCES,
   MARKET_CATEGORY_BENCHMARKS,
@@ -45,6 +46,7 @@ export const MarketReferenceSection: React.FC = () => {
   const [newCategory, setNewCategory] = useState('Unisex Fragrance');
   const [newHook, setNewHook] = useState('');
   const [newIdea, setNewIdea] = useState('');
+  const [previewItem, setPreviewItem] = useState<MarketReference | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -365,23 +367,32 @@ export const MarketReferenceSection: React.FC = () => {
               className="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs space-y-3"
             >
               <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-bold text-zinc-900">@{item.creatorHandle}</span>
-                    <span className="text-zinc-300">·</span>
-                    <span className="text-zinc-500 tabular-nums-mono">{item.duration}</span>
-                    <span className="text-zinc-300">·</span>
-                    <span className="text-zinc-500">{item.productCategory}</span>
-                    <span className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      Ad {item.adViewRatio}
-                    </span>
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <TikTokThumbnail
+                    videoUrl={item.tiktokUrl}
+                    videoCode={`@${item.creatorHandle.slice(0, 6)}`}
+                    title={item.title}
+                    coverUrl={`/covers/${item.id}.jpg`}
+                    onClick={() => setPreviewItem(item)}
+                  />
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-bold text-zinc-900">@{item.creatorHandle}</span>
+                      <span className="text-zinc-300">·</span>
+                      <span className="text-zinc-500 tabular-nums-mono">{item.duration}</span>
+                      <span className="text-zinc-300">·</span>
+                      <span className="text-zinc-500">{item.productCategory}</span>
+                      <span className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        Ad {item.adViewRatio}
+                      </span>
+                    </div>
+                    <h3 className="text-sm font-semibold text-zinc-900 leading-snug">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-zinc-500 truncate" title={item.productTitle}>
+                      Produk: {item.productTitle}
+                    </p>
                   </div>
-                  <h3 className="text-sm font-semibold text-zinc-900 leading-snug">
-                    {item.title}
-                  </h3>
-                  <p className="text-xs text-zinc-500 truncate" title={item.productTitle}>
-                    Produk: {item.productTitle}
-                  </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-4 shrink-0">
@@ -492,6 +503,42 @@ export const MarketReferenceSection: React.FC = () => {
           ))
         )}
       </div>
+
+      {/* Preview Modal */}
+      {previewItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Preview Video Referensi"
+          onClick={() => setPreviewItem(null)}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-xl border border-zinc-200 shadow-xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b border-zinc-200 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-zinc-900 truncate">
+                  @{previewItem.creatorHandle} · {previewItem.duration}
+                </div>
+                <div className="text-[11px] text-zinc-500 truncate">{previewItem.title}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewItem(null)}
+                aria-label="Tutup preview"
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="p-4">
+              <TikTokEmbedPlayer videoUrl={previewItem.tiktokUrl} title={previewItem.title} />
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };
