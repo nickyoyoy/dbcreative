@@ -87,12 +87,21 @@ export const MarketReferenceSection: React.FC = () => {
   const handleImportCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const text = await file.text();
+    let text = '';
+    if (/\.(xlsx|xls)$/i.test(file.name)) {
+      const XLSX = await import('xlsx');
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const firstSheet = wb.SheetNames[0];
+      text = firstSheet ? XLSX.utils.sheet_to_csv(wb.Sheets[firstSheet]) : '';
+    } else {
+      text = await file.text();
+    }
     const imported = parseKalodataVideoCsv(text);
     e.target.value = '';
 
     if (imported.length === 0) {
-      setNotice('Format CSV tidak dikenali. Pastikan export dari tab Video di Kalodata.');
+      setNotice('Format file tidak dikenali. Pastikan export dari tab Video di Kalodata (.xlsx atau .csv).');
       setTimeout(() => setNotice(null), 4000);
       return;
     }
@@ -182,7 +191,7 @@ export const MarketReferenceSection: React.FC = () => {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".csv,text/csv"
+            accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
             onChange={handleImportCsv}
             className="hidden"
           />
@@ -192,7 +201,7 @@ export const MarketReferenceSection: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-zinc-800 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-lg transition-colors"
           >
             <Upload className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-            Impor CSV Kalodata
+            Impor Kalodata (.xlsx/.csv)
           </button>
           <button
             type="button"
