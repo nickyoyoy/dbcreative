@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sync:pusat": "node --env-file=.env scripts/sync-from-pusat.mjs --apply"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",

@@ -542,10 +542,10 @@ export function generateDailyAiInsight(
 ): DailyAiInsight {
   const periodLabel =
     timeframe === 'daily'
-      ? 'Harian (4 Des 2026)'
+      ? 'Harian (7 Des 2026)'
       : timeframe === 'weekly'
-        ? 'Mingguan (28 Nov–4 Des 2026)'
-        : 'Bulanan MTD (1 Nov–4 Des 2026)';
+        ? 'Mingguan (1–7 Des 2026)'
+        : 'Bulanan MTD (1 Nov–7 Des 2026)';
 
   const sortedByGmv = [...videos].sort((a, b) => b.gmv - a.gmv);
   const bestContent = sortedByGmv[0] ?? null;

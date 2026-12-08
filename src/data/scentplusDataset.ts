@@ -1,8 +1,8 @@
 import { ProductCatalogItem, VideoRecord } from '../types/dashboard';
 
 export const MONTHLY_GMV_TARGET_NOV_2026 = 300_000_000;
-export const REFERENCE_DATE = '2026-12-05';
-export const LAST_UPDATED_TIMESTAMP = '05 Dec 2026, 12:39 WIB';
+export const REFERENCE_DATE = '2026-12-08';
+export const LAST_UPDATED_TIMESTAMP = '08 Des 2026, 10:40 WIB';
 
 export const SCENTPLUS_PRODUCTS: ProductCatalogItem[] = [
   {

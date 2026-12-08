@@ -332,8 +332,8 @@ export const ExecutiveSection: React.FC<ExecutiveSectionProps> = ({
                 {hasMultipleMonths && pacingView === 'nov'
                   ? 'Akumulasi harian 1–30 November 2026 (Final) dari seluruh video resmi @scentplus'
                   : hasMultipleMonths && pacingView === 'dec'
-                    ? 'Akumulasi harian 1–4 Desember 2026 (MTD) dari seluruh video resmi @scentplus'
-                    : 'Akumulasi harian 1 November–4 Desember 2026 dari seluruh video resmi @scentplus'}
+                    ? 'Akumulasi harian 1–7 Desember 2026 (MTD) dari seluruh video resmi @scentplus'
+                    : 'Akumulasi harian 1 November–7 Desember 2026 dari seluruh video resmi @scentplus'}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500">
