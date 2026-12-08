@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Area,
   AreaChart,
@@ -28,14 +28,82 @@ interface ExecutiveSectionProps {
   dailyPacing?: DailyPacingPoint[];
 }
 
+type PacingView = 'nov' | 'dec' | 'all';
+
+const MONTH_NAMES_ID: Record<string, string> = {
+  '2026-11': 'November 2026 (Final)',
+  '2026-12': 'Desember 2026 (MTD)',
+};
+
+function buildMonthlyStats(pacing: DailyPacingPoint[]) {
+  const byMonth = new Map<string, DailyPacingPoint[]>();
+  for (const pt of pacing) {
+    const ym = pt.date.slice(0, 7);
+    const list = byMonth.get(ym) ?? [];
+    list.push(pt);
+    byMonth.set(ym, list);
+  }
+  return [...byMonth.entries()].map(([ym, pts]) => {
+    const gmv = pts.reduce((a, p) => a + p.dailyGmv, 0);
+    const views = pts.reduce((a, p) => a + p.views, 0);
+    const orders = pts.reduce((a, p) => a + p.orders, 0);
+    const [year, month] = ym.split('-').map(Number);
+    const daysInMonth = year && month ? new Date(year, month, 0).getDate() : 30;
+    const expectedToDate = (300_000_000 / daysInMonth) * pts.length;
+    return {
+      ym,
+      label: MONTH_NAMES_ID[ym] ?? ym,
+      days: pts.length,
+      daysInMonth,
+      firstDay: pts[0]?.day ?? '',
+      lastDay: pts[pts.length - 1]?.day ?? '',
+      gmv,
+      views,
+      orders,
+      avgDailyGmv: pts.length > 0 ? gmv / pts.length : 0,
+      achievementPct: (gmv / 300_000_000) * 100,
+      pacingPct: expectedToDate > 0 ? (gmv / expectedToDate) * 100 : 0,
+    };
+  });
+}
+
+function buildMonthPacing(pacing: DailyPacingPoint[], ym: string): DailyPacingPoint[] {
+  const pts = pacing.filter((p) => p.date.startsWith(ym));
+  if (pts.length === 0) return [];
+  const [year, month] = ym.split('-').map(Number);
+  const daysInMonth = year && month ? new Date(year, month, 0).getDate() : 30;
+  const dailyTarget = 300_000_000 / daysInMonth;
+  let cum = 0;
+  return pts.map((p, i) => {
+    cum += p.dailyGmv;
+    return {
+      ...p,
+      cumulativeGmv: cum,
+      targetPacing: Math.round(dailyTarget * (i + 1)),
+    };
+  });
+}
+
 export const ExecutiveSection: React.FC<ExecutiveSectionProps> = ({
   summary,
   videos,
   timeframe,
   dailyPacing,
 }) => {
-  const pacingData =
+  const [pacingView, setPacingView] = useState<PacingView>('dec');
+  const rawPacing =
     dailyPacing && dailyPacing.length > 0 ? dailyPacing : buildDailyPacingSeries(videos);
+  const monthlyStats = useMemo(
+    () => (dailyPacing && dailyPacing.length > 0 ? buildMonthlyStats(dailyPacing) : []),
+    [dailyPacing]
+  );
+  const hasMultipleMonths = monthlyStats.length > 1;
+  const pacingData = useMemo(() => {
+    if (!hasMultipleMonths || !dailyPacing) return rawPacing;
+    if (pacingView === 'nov') return buildMonthPacing(dailyPacing, '2026-11');
+    if (pacingView === 'dec') return buildMonthPacing(dailyPacing, '2026-12');
+    return rawPacing;
+  }, [hasMultipleMonths, dailyPacing, rawPacing, pacingView]);
   const progressClamped = Math.min(100, Math.max(0, summary.achievementPct));
 
   return (
@@ -201,6 +269,57 @@ export const ExecutiveSection: React.FC<ExecutiveSectionProps> = ({
         </div>
       </div>
 
+      {/* Ringkasan Terpisah per Bulan (Nov vs Des) */}
+      {timeframe === 'monthly' && hasMultipleMonths && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {monthlyStats.map((m) => (
+            <div
+              key={m.ym}
+              className="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs flex flex-col justify-between gap-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-bold text-zinc-900">{m.label}</div>
+                  <div className="text-[11px] text-zinc-500">
+                    {m.firstDay} – {m.lastDay} ({m.days} hari dari {m.daysInMonth} hari)
+                  </div>
+                </div>
+                <span className="px-2 py-0.5 text-[11px] font-bold tabular-nums-mono rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  {formatPct(m.achievementPct, 1)} target Rp300jt
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-3 pt-2 border-t border-zinc-100 text-xs">
+                <div>
+                  <div className="text-[10px] uppercase tracking-wider text-zinc-400">GMV</div>
+                  <div className="font-bold text-zinc-900 tabular-nums-mono mt-0.5">
+                    {formatIdr(m.gmv, true)}
+                  </div>
+                  <div className="text-[10px] text-zinc-500 tabular-nums-mono">
+                    {formatIdr(m.avgDailyGmv, true)}/hari
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase tracking-wider text-zinc-400">Orders</div>
+                  <div className="font-bold text-zinc-900 tabular-nums-mono mt-0.5">
+                    {formatNumber(m.orders)}
+                  </div>
+                  <div className="text-[10px] text-zinc-500 tabular-nums-mono">
+                    Pacing {formatPct(m.pacingPct, 0)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase tracking-wider text-zinc-400">Views</div>
+                  <div className="font-bold text-zinc-900 tabular-nums-mono mt-0.5">
+                    {formatNumber(m.views, true)}
+                  </div>
+                  <div className="text-[10px] text-zinc-500">Official video</div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Main Hero Chart: Cumulative GMV Pacing */}
       {timeframe === 'monthly' && (
         <div className="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
@@ -210,10 +329,44 @@ export const ExecutiveSection: React.FC<ExecutiveSectionProps> = ({
                 Pacing Kumulatif GMV terhadap Target Rp300jt
               </h3>
               <p className="text-xs text-zinc-500 mt-0.5">
-                Akumulasi harian 1 November–4 Desember 2026 dari seluruh video resmi @scentplus
+                {hasMultipleMonths && pacingView === 'nov'
+                  ? 'Akumulasi harian 1–30 November 2026 (Final) dari seluruh video resmi @scentplus'
+                  : hasMultipleMonths && pacingView === 'dec'
+                    ? 'Akumulasi harian 1–4 Desember 2026 (MTD) dari seluruh video resmi @scentplus'
+                    : 'Akumulasi harian 1 November–4 Desember 2026 dari seluruh video resmi @scentplus'}
               </p>
             </div>
-            <div className="flex items-center gap-4 text-xs text-zinc-500">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500">
+              {hasMultipleMonths && (
+                <div
+                  role="tablist"
+                  aria-label="Pilih bulan pacing"
+                  className="inline-flex items-center bg-zinc-100 p-0.5 rounded-lg border border-zinc-200"
+                >
+                  {(
+                    [
+                      { id: 'dec', label: 'Des 2026 (MTD)' },
+                      { id: 'nov', label: 'Nov 2026' },
+                      { id: 'all', label: 'Gabungan' },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={pacingView === tab.id}
+                      onClick={() => setPacingView(tab.id)}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all ${
+                        pacingView === tab.id
+                          ? 'bg-white text-zinc-900 font-semibold shadow-2xs'
+                          : 'text-zinc-600 hover:text-zinc-900'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              )}
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
                 GMV Aktual
@@ -239,7 +392,7 @@ export const ExecutiveSection: React.FC<ExecutiveSectionProps> = ({
                   tick={{ fontSize: 11, fill: '#71717a' }}
                   axisLine={false}
                   tickLine={false}
-                  interval={3}
+                  interval={pacingData.length <= 10 ? 0 : 3}
                 />
                 <YAxis
                   tick={{ fontSize: 11, fill: '#71717a' }}

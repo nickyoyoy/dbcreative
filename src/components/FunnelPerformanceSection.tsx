@@ -9,6 +9,7 @@ import { TikTokThumbnail } from './TikTokPreview';
 interface FunnelPerformanceSectionProps {
   videos: EnrichedVideo[];
   onSelectVideo: (video: EnrichedVideo) => void;
+  onSelectVideoById?: (videoId: string) => void;
   onChangeStage: (videoId: string, stage: string) => void;
   // Semua video (metrik bulan berjalan) dan tanggal data terakhir, untuk analisis komposisi.
   allVideos: VideoRecord[];
@@ -48,11 +49,13 @@ const SOURCE_STYLE: Record<FunnelSource, string> = {
 export const FunnelPerformanceSection: React.FC<FunnelPerformanceSectionProps> = ({
   videos,
   onSelectVideo,
+  onSelectVideoById,
   onChangeStage,
   allVideos,
   asOfDate,
 }) => {
   const [listStage, setListStage] = useState<FunnelStage>('TOFU');
+  const [showAll, setShowAll] = useState<boolean>(false);
 
   const classified = useMemo(
     () => videos.map((video) => ({ video, result: classifyFunnel(video) })),
@@ -129,7 +132,7 @@ export const FunnelPerformanceSection: React.FC<FunnelPerformanceSectionProps> =
   };
 
   const activeList = stageLists[listStage];
-  const visibleList = activeList.slice(0, LIST_LIMIT);
+  const visibleList = showAll ? activeList : activeList.slice(0, LIST_LIMIT);
 
   return (
     <section aria-labelledby="funnel-perf-heading" className="space-y-4">
@@ -148,7 +151,7 @@ export const FunnelPerformanceSection: React.FC<FunnelPerformanceSectionProps> =
             Alur funnel konten
           </span>
           <p className="text-xs text-zinc-500 mt-0.5 mb-2">
-            Dari kenal brand sampai pesanan, dihitung dari tag otomatis
+            Dari kenal brand sampai pesanan, gabungan koreksi tim, analisis AI, dan aturan kata kunci
           </p>
           <svg
             viewBox="0 0 460 260"
@@ -294,16 +297,16 @@ export const FunnelPerformanceSection: React.FC<FunnelPerformanceSectionProps> =
               <tr className="border-t border-zinc-100">
                 <td className="px-4 py-2.5 tabular-nums-mono text-zinc-500">1</td>
                 <td className="px-4 py-2.5 text-zinc-700">
-                  Ada kata ajakan beli (promo, checkout, harga, diskon, bundle, paket, beli, buruan, stok, ongkir, gratis, murah, COD, order), atau CTA Urgency / Promo, Bundle Offer, Keranjang Kuning Direct
+                  Ada kata ajakan beli, tapi CTA-nya Soft Engagement (teks dan CTA bertentangan)
                 </td>
-                <td className="px-4 py-2.5 font-semibold text-zinc-900">BOFU</td>
+                <td className="px-4 py-2.5 font-semibold text-amber-700">Perlu Review</td>
               </tr>
               <tr className="border-t border-zinc-100">
                 <td className="px-4 py-2.5 tabular-nums-mono text-zinc-500">2</td>
                 <td className="px-4 py-2.5 text-zinc-700">
-                  Ada kata ajakan beli, tapi CTA-nya Soft Engagement (teks dan CTA bertentangan)
+                  Ada kata ajakan beli (promo, checkout, harga, diskon, bundle, paket, beli, buruan, stok, ongkir, gratis, murah, COD, order), atau CTA Urgency / Promo, Bundle Offer, Keranjang Kuning Direct
                 </td>
-                <td className="px-4 py-2.5 font-semibold text-amber-700">Perlu Review</td>
+                <td className="px-4 py-2.5 font-semibold text-zinc-900">BOFU</td>
               </tr>
               <tr className="border-t border-zinc-100">
                 <td className="px-4 py-2.5 tabular-nums-mono text-zinc-500">3</td>
@@ -330,7 +333,7 @@ export const FunnelPerformanceSection: React.FC<FunnelPerformanceSectionProps> =
           </table>
         </div>
         <div className="px-4 py-3 border-t border-zinc-100 bg-zinc-50/60 text-[11px] text-zinc-500 leading-relaxed">
-          Yang dibaca hanya judul dan hook. Hashtag dan @mention dibuang dulu. Sistem tidak menonton video dan tidak melihat tayangan, jadi tag ini adalah saran dari teks. Aturannya belum divalidasi tim creative.
+          Aturan kata kunci di atas hanya dipakai bila video belum ditag oleh analisis AI (dari caption, CTA, dan transkrip suara) atau belum dikoreksi manual oleh tim.
         </div>
       </div>
 
@@ -382,7 +385,11 @@ export const FunnelPerformanceSection: React.FC<FunnelPerformanceSectionProps> =
         asOfDate={asOfDate}
         onOpenVideo={(id) => {
           const target = videos.find((v) => v.id === id);
-          if (target) onSelectVideo(target);
+          if (target) {
+            onSelectVideo(target);
+          } else if (onSelectVideoById) {
+            onSelectVideoById(id);
+          }
         }}
       />
 
@@ -401,7 +408,10 @@ export const FunnelPerformanceSection: React.FC<FunnelPerformanceSectionProps> =
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setListStage(stage)}
+                  onClick={() => {
+                    setListStage(stage);
+                    setShowAll(false);
+                  }}
                   className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
                     active ? 'bg-white text-zinc-900 font-semibold shadow-2xs' : 'text-zinc-600 hover:text-zinc-900'
                   }`}
@@ -472,8 +482,17 @@ export const FunnelPerformanceSection: React.FC<FunnelPerformanceSectionProps> =
         )}
 
         {activeList.length > LIST_LIMIT && (
-          <div className="px-4 py-3 border-t border-zinc-100 text-xs text-zinc-500">
-            Menampilkan {LIST_LIMIT} dari {activeList.length} video. Sisanya bisa dilihat lewat Katalog Video Resmi.
+          <div className="px-4 py-3 border-t border-zinc-100 flex items-center justify-between gap-2 text-xs text-zinc-500">
+            <span>
+              Menampilkan {visibleList.length} dari {activeList.length} video.
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowAll((prev) => !prev)}
+              className="font-semibold text-emerald-700 hover:text-emerald-900"
+            >
+              {showAll ? `Ringkas (${LIST_LIMIT})` : `Tampilkan semua (${activeList.length})`}
+            </button>
           </div>
         )}
       </div>

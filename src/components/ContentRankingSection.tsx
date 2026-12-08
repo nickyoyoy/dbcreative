@@ -21,7 +21,7 @@ function formatShortDate(iso: string): string {
 }
 
 type RankingTab = 'gmv' | 'views' | 'interaction' | 'clicks' | 'cvr' | 'weak';
-type PublishScope = 'all' | 'nov2026';
+type PublishScope = 'all' | 'nov2026' | 'des2026';
 type DisplayMode = 'reels' | 'list';
 
 interface ContentRankingSectionProps {
@@ -60,6 +60,10 @@ export const ContentRankingSection: React.FC<ContentRankingSectionProps> = ({
     () => videos.filter((v) => v.publishDate.startsWith('2026-11')).length,
     [videos]
   );
+  const desCount = useMemo(
+    () => videos.filter((v) => v.publishDate.startsWith('2026-12')).length,
+    [videos]
+  );
 
   const salesCount = useMemo(
     () => videos.filter((v) => v.gmv > 0).length,
@@ -70,6 +74,9 @@ export const ContentRankingSection: React.FC<ContentRankingSectionProps> = ({
   const scopedVideos = useMemo(() => {
     if (publishScope === 'nov2026') {
       return videos.filter((v) => v.publishDate.startsWith('2026-11'));
+    }
+    if (publishScope === 'des2026') {
+      return videos.filter((v) => v.publishDate.startsWith('2026-12'));
     }
     return videos;
   }, [videos, publishScope]);
@@ -160,7 +167,18 @@ export const ContentRankingSection: React.FC<ContentRankingSectionProps> = ({
                   : 'text-zinc-600 hover:text-zinc-900'
               }`}
             >
-              Publish periode ini ({novCount})
+              Publish Nov ({novCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setPublishScope('des2026')}
+              className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
+                publishScope === 'des2026'
+                  ? 'bg-white text-zinc-900 font-semibold shadow-xs'
+                  : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              Publish Des ({desCount})
             </button>
           </div>
 

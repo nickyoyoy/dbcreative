@@ -10,9 +10,11 @@ import {
   CtaType,
   EnrichedVideo,
   HookCategory,
+  UNTAGGED,
   VideoRecord,
 } from '../types/dashboard';
 import { formatIdr, formatNumber, formatPct } from '../utils/analyticsEngine';
+import { FUNNEL_STAGES, FunnelStage, classifyFunnel } from '../utils/funnelClassifier';
 import { ActionBadge, AgeCohortBadge, ConfidenceBadge, DiagnosisPill } from './Badges';
 import { TikTokEmbedPlayer } from './TikTokPreview';
 
@@ -26,12 +28,14 @@ interface VideoDetailDrawerProps {
       'videoUrl' | 'pillar' | 'hookCategory' | 'format' | 'cta' | 'replicatedCount'
     >
   ) => void;
+  onChangeFunnelStage?: (videoId: string, stage: string) => void;
 }
 
 export const VideoDetailDrawer: React.FC<VideoDetailDrawerProps> = ({
   video,
   onClose,
   onSaveTagging,
+  onChangeFunnelStage,
 }) => {
   const [videoUrl, setVideoUrl] = useState<string>('');
   const [pillar, setPillar] = useState<ContentPillar>('Baca Testi');
@@ -39,6 +43,7 @@ export const VideoDetailDrawer: React.FC<VideoDetailDrawerProps> = ({
   const [format, setFormat] = useState<ContentFormat>('Talking Head');
   const [cta, setCta] = useState<CtaType>('Product-Focused');
   const [replicatedCount, setReplicatedCount] = useState<number>(0);
+  const [funnelStage, setFunnelStage] = useState<FunnelStage>('TOFU');
 
   useEffect(() => {
     if (video) {
@@ -48,6 +53,7 @@ export const VideoDetailDrawer: React.FC<VideoDetailDrawerProps> = ({
       setFormat(video.format);
       setCta(video.cta);
       setReplicatedCount(video.replicatedCount);
+      setFunnelStage(classifyFunnel(video).stage);
     }
   }, [video]);
 
@@ -72,6 +78,9 @@ export const VideoDetailDrawer: React.FC<VideoDetailDrawerProps> = ({
       cta,
       replicatedCount,
     });
+    if (onChangeFunnelStage && funnelStage !== classifyFunnel(video).stage) {
+      onChangeFunnelStage(video.id, funnelStage);
+    }
     onClose();
   };
 
@@ -219,6 +228,9 @@ export const VideoDetailDrawer: React.FC<VideoDetailDrawerProps> = ({
                   onChange={(e) => setPillar(e.target.value as ContentPillar)}
                   className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-600 outline-none"
                 >
+                  {pillar === (UNTAGGED as ContentPillar) && (
+                    <option value={UNTAGGED}>{UNTAGGED}</option>
+                  )}
                   {ALL_PILLARS.map((p) => (
                     <option key={p} value={p}>
                       {p}
@@ -237,6 +249,9 @@ export const VideoDetailDrawer: React.FC<VideoDetailDrawerProps> = ({
                   onChange={(e) => setHookCategory(e.target.value as HookCategory)}
                   className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-600 outline-none"
                 >
+                  {hookCategory === (UNTAGGED as HookCategory) && (
+                    <option value={UNTAGGED}>{UNTAGGED}</option>
+                  )}
                   {ALL_HOOK_CATEGORIES.map((h) => (
                     <option key={h} value={h}>
                       {h}
@@ -255,6 +270,9 @@ export const VideoDetailDrawer: React.FC<VideoDetailDrawerProps> = ({
                   onChange={(e) => setFormat(e.target.value as ContentFormat)}
                   className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-600 outline-none"
                 >
+                  {format === (UNTAGGED as ContentFormat) && (
+                    <option value={UNTAGGED}>{UNTAGGED}</option>
+                  )}
                   {ALL_FORMATS.map((f) => (
                     <option key={f} value={f}>
                       {f}
@@ -273,6 +291,9 @@ export const VideoDetailDrawer: React.FC<VideoDetailDrawerProps> = ({
                   onChange={(e) => setCta(e.target.value as CtaType)}
                   className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-600 outline-none"
                 >
+                  {cta === (UNTAGGED as CtaType) && (
+                    <option value={UNTAGGED}>{UNTAGGED}</option>
+                  )}
                   {ALL_CTAS.map((c) => (
                     <option key={c} value={c}>
                       {c}
@@ -282,19 +303,41 @@ export const VideoDetailDrawer: React.FC<VideoDetailDrawerProps> = ({
               </div>
             </div>
 
-            <div>
-              <label htmlFor="tag-rep" className="block text-xs font-semibold text-slate-700 mb-1">
-                Jumlah Replikasi / Remake
-              </label>
-              <input
-                id="tag-rep"
-                type="number"
-                min={0}
-                max={99}
-                value={replicatedCount}
-                onChange={(e) => setReplicatedCount(Math.max(0, Number(e.target.value)))}
-                className="w-32 px-3 py-2 text-xs tabular-nums-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-600 outline-none"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="tag-rep" className="block text-xs font-semibold text-slate-700 mb-1">
+                  Jumlah Replikasi / Remake
+                </label>
+                <input
+                  id="tag-rep"
+                  type="number"
+                  min={0}
+                  max={99}
+                  value={replicatedCount}
+                  onChange={(e) => setReplicatedCount(Math.max(0, Number(e.target.value)))}
+                  className="w-32 px-3 py-2 text-xs tabular-nums-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-600 outline-none"
+                />
+              </div>
+
+              {onChangeFunnelStage && (
+                <div>
+                  <label htmlFor="tag-funnel" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Tahap Funnel
+                  </label>
+                  <select
+                    id="tag-funnel"
+                    value={funnelStage}
+                    onChange={(e) => setFunnelStage(e.target.value as FunnelStage)}
+                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-600 outline-none"
+                  >
+                    {FUNNEL_STAGES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
           </form>
         </div>

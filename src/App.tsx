@@ -255,11 +255,12 @@ export function App() {
 
   const videosWithFunnel = useMemo(
     () =>
-      videos.map((v) =>
-        funnelOverrides[v.id]
+      videos.map((v) => {
+        if (v.funnelSource === 'manual') return v;
+        return funnelOverrides[v.id]
           ? { ...v, funnelTag: funnelOverrides[v.id], funnelSource: 'manual' as const, funnelReason: 'Dikoreksi tim' }
-          : v
-      ),
+          : v;
+      }),
     [videos, funnelOverrides]
   );
 
@@ -269,6 +270,10 @@ export function App() {
   );
 
   const enrichedAll = useMemo(() => enrichVideos(timeframeVideos), [timeframeVideos]);
+  const enrichedFull = useMemo(
+    () => (timeframe === 'monthly' ? enrichedAll : enrichVideos(videosWithFunnel)),
+    [timeframe, enrichedAll, videosWithFunnel]
+  );
 
   const filteredByPillar = useMemo(
     () =>
@@ -301,8 +306,11 @@ export function App() {
   );
 
   const selectedVideo: EnrichedVideo | null = useMemo(
-    () => enrichedAll.find((v) => v.id === selectedVideoId) ?? null,
-    [enrichedAll, selectedVideoId]
+    () =>
+      enrichedAll.find((v) => v.id === selectedVideoId) ??
+      enrichedFull.find((v) => v.id === selectedVideoId) ??
+      null,
+    [enrichedAll, enrichedFull, selectedVideoId]
   );
 
   const selectedProduct: ProductMetrics | null = useMemo(
@@ -344,6 +352,13 @@ export function App() {
 
   const handleChangeFunnelStage = (videoId: string, stage: string) => {
     const target = videos.find((v) => v.id === videoId);
+    setVideos((prev) =>
+      prev.map((v) =>
+        v.id === videoId
+          ? { ...v, funnelTag: stage, funnelSource: 'manual' as const, funnelReason: 'Dikoreksi tim' }
+          : v
+      )
+    );
     const next = { ...funnelOverrides, [videoId]: stage };
     setFunnelOverrides(next);
     try {
@@ -691,6 +706,7 @@ export function App() {
             <FunnelPerformanceSection
               videos={enrichedAll}
               onSelectVideo={(v) => setSelectedVideoId(v.id)}
+              onSelectVideoById={(id) => setSelectedVideoId(id)}
               onChangeStage={handleChangeFunnelStage}
               allVideos={videosWithFunnel}
               asOfDate={payload?.meta.periodEnd ?? new Date().toISOString().slice(0, 10)}
@@ -754,7 +770,7 @@ export function App() {
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-zinc-500">
             <span>Scentplus Creative Department • Official @scentplus TikTok Shop Open API</span>
             <span className="tabular-nums-mono font-mono text-[11px]">
-              {(payload?.totals.monthly.activeVideos ?? videos.length).toLocaleString('id-ID')} video aktif ({videos.length} terindeks) • Target Nov 2026 Rp300.000.000
+              {(payload?.totals.monthly.activeVideos ?? videos.length).toLocaleString('id-ID')} video aktif ({videos.length} terindeks) • Target Bulanan Rp300.000.000
             </span>
           </div>
         </footer>
@@ -765,6 +781,7 @@ export function App() {
         video={selectedVideo}
         onClose={() => setSelectedVideoId(null)}
         onSaveTagging={handleSaveTagging}
+        onChangeFunnelStage={handleChangeFunnelStage}
       />
 
       <ProductDrilldownDrawer

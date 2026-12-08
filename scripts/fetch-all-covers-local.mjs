@@ -57,6 +57,9 @@ async function fetchDetailFromTreg(vid) {
       if (!vObj) continue;
 
       const candidates = [
+        typeof vObj?.cover === 'string' ? vObj.cover : '',
+        typeof vObj?.origin_cover === 'string' ? vObj.origin_cover : '',
+        typeof vObj?.dynamic_cover === 'string' ? vObj.dynamic_cover : '',
         pickBrowserFriendlyUrl(vObj?.video?.cover?.url_list),
         pickBrowserFriendlyUrl(vObj?.video?.origin_cover?.url_list),
         pickBrowserFriendlyUrl(vObj?.video?.ai_dynamic_cover?.url_list),

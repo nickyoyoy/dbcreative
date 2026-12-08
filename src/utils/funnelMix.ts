@@ -177,11 +177,11 @@ export function buildFollowUps(
 
   for (const v of videos) {
     const stage: FunnelStage = classifyFunnel(v).stage;
-    const key = v.productName || 'Produk tidak diketahui';
+    const key = v.productId || v.productName || 'Produk tidak diketahui';
     let row = byProduct.get(key);
     if (!row) {
       row = {
-        productName: key,
+        productName: v.productName || 'Produk tidak diketahui',
         tofuViews: 0,
         tofuVideos: 0,
         recentMofu: 0,
@@ -191,6 +191,12 @@ export function buildFollowUps(
         topTofuTitle: '',
       };
       byProduct.set(key, row);
+    } else if (
+      v.productName &&
+      row.productName.endsWith('...') &&
+      !v.productName.endsWith('...')
+    ) {
+      row.productName = v.productName;
     }
     if (stage === 'TOFU') {
       row.tofuViews += v.views;

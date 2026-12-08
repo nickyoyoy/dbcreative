@@ -31,7 +31,7 @@ const ALL = args.has('all'); // semua video dari NocoDB, bukan hanya sampel
 
 const IN_CSV = 'data/raw/funnel-review/sampel-tag-30.csv';
 const OUT_CSV = ALL ? 'data/raw/funnel-review/hasil-transkrip-all.csv' : 'data/raw/funnel-review/hasil-transkrip-30.csv';
-const RUBRIC = fs.readFileSync('data/raw/funnel-review/rubrik-draft.md', 'utf8');
+const RUBRIC = fs.readFileSync('data/raw/funnel-review/rubrik-v1.1.md', 'utf8');
 const CACHE = path.resolve('scripts/.cache/funnel');
 fs.mkdirSync(CACHE, { recursive: true });
 
@@ -67,7 +67,7 @@ const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 function downloadVideo(videoId) {
   const existing = fs.readdirSync(CACHE).find((f) => f.startsWith(`${videoId}.`) && /\.(mp3|m4a|mp4|webm)$/.test(f));
   if (existing) return path.join(CACHE, existing);
-  spawnSync('python', ['-m', 'yt_dlp', '-q', '--no-warnings', '-o', path.join(CACHE, '%(id)s.%(ext)s'),
+  spawnSync('python', ['-m', 'yt_dlp', '-q', '--no-warnings', '-f', 'bestaudio/best', '-o', path.join(CACHE, '%(id)s.%(ext)s'),
     `https://www.tiktok.com/@scentplus/video/${videoId}`], { stdio: 'ignore' });
   const got = fs.readdirSync(CACHE).find((f) => f.startsWith(`${videoId}.`) && /\.(mp3|m4a|mp4|webm)$/.test(f));
   return got ? path.join(CACHE, got) : '';

@@ -4,11 +4,13 @@ import {
   ALL_PILLARS,
   AgeCohort,
   ConfidenceLevel,
+  ContentPillar,
   CreativeGapItem,
   DailyAiInsight,
   EnrichedVideo,
   ExecutiveSummary,
   FunnelDiagnosisType,
+  HookCategory,
   HookMetrics,
   NextContentRecommendation,
   PeriodTotals,
@@ -16,6 +18,7 @@ import {
   ProductMetrics,
   RealProductRecord,
   TimeframeFilter,
+  UNTAGGED,
   VideoRecord,
 } from '../types/dashboard';
 import {
@@ -252,7 +255,12 @@ export function computePillarMetrics(videos: EnrichedVideo[]): PillarMetrics[] {
   const totalGmv = videos.reduce((acc, v) => acc + v.gmv, 0);
   const avgGmvPerContent = videos.length > 0 ? totalGmv / videos.length : 0;
 
-  return ALL_PILLARS.map((pillar) => {
+  const hasUntaggedPillar = videos.some((v) => v.pillar === (UNTAGGED as ContentPillar));
+  const pillarKeys: ContentPillar[] = hasUntaggedPillar
+    ? [...ALL_PILLARS, UNTAGGED as ContentPillar]
+    : ALL_PILLARS;
+
+  return pillarKeys.map((pillar) => {
     const list = videos.filter((v) => v.pillar === pillar);
     const totalContent = list.length;
     const views = list.reduce((a, v) => a + v.views, 0);
@@ -369,7 +377,12 @@ export function computeHookMetrics(videos: EnrichedVideo[]): HookMetrics[] {
   const avgViewsAll = videos.length > 0 ? totalViews / videos.length : 0;
   const avgGmvPerContentAll = videos.length > 0 ? totalGmv / videos.length : 0;
 
-  return ALL_HOOK_CATEGORIES.map((hookCategory) => {
+  const hasUntaggedHook = videos.some((v) => v.hookCategory === (UNTAGGED as HookCategory));
+  const hookKeys: HookCategory[] = hasUntaggedHook
+    ? [...ALL_HOOK_CATEGORIES, UNTAGGED as HookCategory]
+    : ALL_HOOK_CATEGORIES;
+
+  return hookKeys.map((hookCategory) => {
     const list = videos.filter((v) => v.hookCategory === hookCategory);
     const totalVideos = list.length;
     const views = list.reduce((a, v) => a + v.views, 0);
@@ -542,12 +555,18 @@ export function generateDailyAiInsight(
   const weakestContent =
     [...weakPool].sort((a, b) => b.weakCompositeScore - a.weakCompositeScore)[0] ?? null;
 
-  const topPillar = [...pillars].sort((a, b) => b.gmvPerContent - a.gmvPerContent)[0];
-  const topHook = [...hooks].sort((a, b) => b.gmvPerContent - a.gmvPerContent)[0];
+  const taggedPillars = pillars.filter((p) => p.pillar !== (UNTAGGED as EnrichedVideo['pillar']));
+  const taggedHooks = hooks.filter((h) => h.hookCategory !== (UNTAGGED as EnrichedVideo['hookCategory']));
+  const topPillar = [...taggedPillars].sort((a, b) => b.gmvPerContent - a.gmvPerContent)[0];
+  const lowestPillar = taggedPillars[taggedPillars.length - 1];
+  const topHook = [...taggedHooks].sort((a, b) => b.gmvPerContent - a.gmvPerContent)[0];
+  const lowestHook = taggedHooks[taggedHooks.length - 1];
   const topProduct = [...products].sort((a, b) => b.gmv - a.gmv)[0];
 
   const formatGmvMap = new Map<string, number>();
-  videos.forEach((v) => formatGmvMap.set(v.format, (formatGmvMap.get(v.format) ?? 0) + v.gmv));
+  videos
+    .filter((v) => v.format !== (UNTAGGED as EnrichedVideo['format']))
+    .forEach((v) => formatGmvMap.set(v.format, (formatGmvMap.get(v.format) ?? 0) + v.gmv));
   const topFormat = ([...formatGmvMap.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ??
     'Testi Compilation') as EnrichedVideo['format'];
 
@@ -664,10 +683,10 @@ export function generateDailyAiInsight(
       id: 'rec-4',
       priority: 'TEST',
       confidence: 'Hipotesis',
-      title: `Uji angle baru di pillar ${pillars[pillars.length - 1]?.pillar ?? 'terendah'}`,
-      pillar: pillars[pillars.length - 1]?.pillar ?? 'Product Focus AI',
+      title: `Uji angle baru di pillar ${lowestPillar?.pillar ?? 'terendah'}`,
+      pillar: lowestPillar?.pillar ?? 'Product Focus AI',
       productName: secondProduct?.productName ?? 'Scentplus Pro Player',
-      hookCategory: hooks[hooks.length - 1]?.hookCategory ?? 'Product Benefit',
+      hookCategory: lowestHook?.hookCategory ?? 'Product Benefit',
       hookScript: '"Bandingkan langsung dengan parfum lain, tunjukkan bukti tahan seharian"',
       angle: 'Eksplorasi pillar/hook yang volumenya masih rendah untuk menemukan winning angle baru',
       format: 'Product Demo',
@@ -699,22 +718,24 @@ export function generateDailyAiInsight(
 }
 
 export function buildDailyPacingSeries(videos: EnrichedVideo[]) {
-  const days = Array.from({ length: 28 }, (_, i) => i + 1);
+  const dates = [...new Set(videos.map((v) => v.publishDate).filter(Boolean))].sort();
+  if (dates.length === 0) return [];
   const dailyTarget = MONTHLY_GMV_TARGET_NOV_2026 / 30;
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
   let cumulativeActual = 0;
-  return days.map((day) => {
-    const dayStr = `2026-11-${String(day).padStart(2, '0')}`;
+  return dates.map((dayStr, idx) => {
+    const [, m, d] = dayStr.split('-').map(Number);
     const dayGmv = videos
       .filter((v) => v.publishDate === dayStr)
       .reduce((acc, v) => acc + v.gmv, 0);
     cumulativeActual += dayGmv;
 
     return {
-      day: `${day} Nov`,
+      day: `${d || idx + 1} ${MONTHS[(m || 1) - 1] ?? ''}`.trim(),
       dailyGmv: dayGmv,
       cumulativeGmv: cumulativeActual,
-      targetPacing: Math.round(dailyTarget * day),
+      targetPacing: Math.round(dailyTarget * (idx + 1)),
     };
   });
 }
