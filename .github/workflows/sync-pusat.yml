@@ -1,0 +1,50 @@
+name: Sync Data Video @scentplus (08:00 WIB)
+
+on:
+  schedule:
+    # 08:00 WIB = 01:00 UTC setiap hari
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Sync metrik video dari Pusat Integrasi ke NocoDB & JSON
+        env:
+          PUSAT_SUPABASE_URL: ${{ secrets.PUSAT_SUPABASE_URL }}
+          PUSAT_SUPABASE_SERVICE_KEY: ${{ secrets.PUSAT_SUPABASE_SERVICE_KEY }}
+          NOCODB_URL: ${{ secrets.NOCODB_URL }}
+          NOCODB_TOKEN: ${{ secrets.NOCODB_TOKEN }}
+        run: node scripts/sync-from-pusat.mjs --apply
+
+      - name: Tarik cover lokal untuk video baru (bila TREG_TOKEN diset)
+        if: ${{ secrets.TREG_TOKEN != '' }}
+        env:
+          TREG_TOKEN: ${{ secrets.TREG_TOKEN }}
+          NOCODB_URL: ${{ secrets.NOCODB_URL }}
+          NOCODB_TOKEN: ${{ secrets.NOCODB_TOKEN }}
+        run: node scripts/fetch-all-covers-local.mjs
+
+      - name: Commit & push pembaruan dataset dan cover
+        run: |
+          git config user.name "Bob Antigravity Bot"
+          git config user.email "yoyoynick@gmail.com"
+          git add public/data/scentplus-real-nov2026.json public/covers/
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan dataset atau cover."
+          else
+            git commit -m "chore(sync): update harian data video @scentplus dari Pusat Integrasi"
+            git push
+          fi
