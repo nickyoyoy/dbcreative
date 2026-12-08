@@ -66,8 +66,60 @@ export const TikTokThumbnail: React.FC<{
 export const TikTokEmbedPlayer: React.FC<{
   videoUrl: string;
   title: string;
-}> = ({ videoUrl, title }) => {
+  label?: string;
+}> = ({ videoUrl, title, label = 'Live Preview @scentplus' }) => {
   const videoId = extractTikTokVideoId(videoUrl);
+  const [playUrl, setPlayUrl] = useState<string | null>(null);
+  const [loadingStream, setLoadingStream] = useState<boolean>(false);
+  const [streamError, setStreamError] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!videoId) return;
+    let cancelled = false;
+    setPlayUrl(null);
+    setStreamError(false);
+    setLoadingStream(true);
+
+    const resolveStream = async () => {
+      try {
+        const res = await fetch(`/api/tiktok-video?url=${encodeURIComponent(videoUrl)}`);
+        if (res.ok) {
+          const data = (await res.json()) as { playUrl?: string };
+          if (!cancelled && data.playUrl) {
+            setPlayUrl(data.playUrl);
+            setLoadingStream(false);
+            return;
+          }
+        }
+      } catch {
+        // fallback ke tikwm langsung bila jalan di Vite dev tanpa Vercel proxy
+      }
+      try {
+        const direct = await fetch(
+          `https://www.tikwm.com/api/?url=${encodeURIComponent(videoUrl)}`
+        );
+        if (direct.ok) {
+          const j = (await direct.json()) as { code?: number; data?: { play?: string } };
+          if (!cancelled && j.code === 0 && j.data?.play) {
+            setPlayUrl(j.data.play);
+            setLoadingStream(false);
+            return;
+          }
+        }
+      } catch {
+        // fallback ke TikTok iframe
+      }
+      if (!cancelled) {
+        setStreamError(true);
+        setLoadingStream(false);
+      }
+    };
+
+    resolveStream();
+    return () => {
+      cancelled = true;
+    };
+  }, [videoId, videoUrl]);
 
   if (!videoId) {
     return (
@@ -96,25 +148,55 @@ export const TikTokEmbedPlayer: React.FC<{
   return (
     <div className="bg-slate-950 rounded-2xl overflow-hidden border border-slate-200">
       <div className="flex items-center justify-between px-3.5 py-2 bg-slate-900 text-white text-[11px]">
-        <span className="font-semibold text-emerald-300">Live Preview @scentplus</span>
-        <a
-          href={videoUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1 text-slate-300 hover:text-white"
-        >
-          Buka di TikTok <ExternalLink className="w-3 h-3" aria-hidden="true" />
-        </a>
+        <span className="font-semibold text-emerald-300">{label}</span>
+        <div className="flex items-center gap-3">
+          {playUrl && (
+            <a
+              href={playUrl}
+              target="_blank"
+              rel="noreferrer"
+              download={`${videoId}.mp4`}
+              className="text-slate-300 hover:text-white font-medium"
+            >
+              Download MP4
+            </a>
+          )}
+          <a
+            href={videoUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-slate-300 hover:text-white"
+          >
+            Buka di TikTok <ExternalLink className="w-3 h-3" aria-hidden="true" />
+          </a>
+        </div>
       </div>
       <div className="w-full flex justify-center bg-black">
-        <iframe
-          src={`https://www.tiktok.com/player/v1/${videoId}?music_info=1&description=1`}
-          title={`TikTok video ${title}`}
-          width={325}
-          height={540}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture"
-          className="w-full max-w-[325px] h-[540px] border-0"
-        />
+        {loadingStream ? (
+          <div className="w-full max-w-[325px] h-[520px] flex items-center justify-center text-xs text-slate-400">
+            Memuat video...
+          </div>
+        ) : playUrl && !streamError ? (
+          <video
+            key={playUrl}
+            src={playUrl}
+            controls
+            autoPlay
+            playsInline
+            poster={`/covers/${videoId}.jpg`}
+            onError={() => setStreamError(true)}
+            className="w-full max-w-[325px] h-[520px] object-contain bg-black"
+          />
+        ) : (
+          <iframe
+            src={`https://www.tiktok.com/player/v1/${videoId}?music_info=1&description=1`}
+            title={`TikTok video ${title}`}
+            width={325}
+            height={540}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture"
+            className="w-full max-w-[325px] h-[540px] border-0"
+          />
+        )}
       </div>
     </div>
   );

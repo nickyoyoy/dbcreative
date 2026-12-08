@@ -534,7 +534,11 @@ export const MarketReferenceSection: React.FC = () => {
               </button>
             </div>
             <div className="p-4">
-              <TikTokEmbedPlayer videoUrl={previewItem.tiktokUrl} title={previewItem.title} />
+              <TikTokEmbedPlayer
+                videoUrl={previewItem.tiktokUrl}
+                title={previewItem.title}
+                label={`Referensi @${previewItem.creatorHandle}`}
+              />
             </div>
           </div>
         </div>
