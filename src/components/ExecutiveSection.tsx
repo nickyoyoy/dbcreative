@@ -427,7 +427,7 @@ export const ExecutiveSection: React.FC<ExecutiveSectionProps> = ({
                   </div>
                 </div>
                 <span className="px-2 py-0.5 text-[11px] font-bold tabular-nums-mono rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  {formatPct(m.achievementPct, 1)} target Rp300jt
+                  {formatPct(m.achievementPct, 1)} target {formatIdr(m.target, true)}
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-3 pt-2 border-t border-zinc-100 text-xs">
@@ -463,21 +463,34 @@ export const ExecutiveSection: React.FC<ExecutiveSectionProps> = ({
       )}
 
       {/* Main Hero Chart: Cumulative GMV Pacing */}
-      {pacingData.length > 0 && (
+      {pacingData.length > 0 && (() => {
+        const latestPt = pacingData[pacingData.length - 1];
+        const actualCum = latestPt?.cumulativeGmv ?? 0;
+        const expectedCum = latestPt?.targetPacing ?? 0;
+        const gap = actualCum - expectedCum;
+        const avgDaily = pacingData.length > 0 ? actualCum / pacingData.length : 0;
+        const latestDate =
+          latestPt && 'date' in latestPt && typeof latestPt.date === 'string'
+            ? latestPt.date
+            : '';
+        const ptYm = latestDate.slice(0, 7) || activeMonthKey;
+        const [yNum, mNum] = ptYm.split('-').map(Number);
+        const daysInMonth = yNum && mNum ? new Date(yNum, mNum, 0).getDate() : 30;
+        const lastDayNum = Number(latestDate.slice(8, 10) || pacingData.length);
+        const remainingDays = Math.max(0, daysInMonth - lastDayNum);
+        const monthTargetVal = monthlyTargets[ptYm] ?? summary.gmvTarget;
+        const remainingTarget = Math.max(0, monthTargetVal - actualCum);
+        const neededPerDay = remainingDays > 0 ? remainingTarget / remainingDays : remainingTarget;
+
+        return (
         <div className="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
             <div>
               <h3 className="text-base font-bold tracking-tight text-zinc-900">
-                Pacing Kumulatif GMV terhadap Target {formatIdr(summary.gmvTarget, true)}
+                Progres Omzet Terkumpul vs Jalur Target ({formatIdr(summary.gmvTarget, true)})
               </h3>
               <p className="text-xs text-zinc-500 mt-0.5">
-                {hasMultipleMonths && pacingView === 'nov'
-                  ? 'Akumulasi harian 1–30 November 2026 (Final) dari seluruh video resmi @scentplus'
-                  : hasMultipleMonths && pacingView === 'dec'
-                    ? 'Akumulasi harian 1–7 Desember 2026 (MTD) dari seluruh video resmi @scentplus'
-                    : periodLabel
-                      ? `Akumulasi harian (${periodLabel}) dari seluruh video resmi @scentplus`
-                      : 'Akumulasi harian dari seluruh video resmi @scentplus'}
+                {periodLabel ? `${periodLabel} • ` : ''}Garis hijau = omzet yang sudah masuk • Garis putus-putus = target yang seharusnya tercapai per hari
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500">
@@ -513,14 +526,69 @@ export const ExecutiveSection: React.FC<ExecutiveSectionProps> = ({
               )}
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
-                GMV Aktual
+                Omzet Terkumpul
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="w-4 border-t-2 border-dashed border-zinc-400" />
-                Target Harian
+                Jalur Target Ideal
               </span>
             </div>
           </div>
+
+          <div className="mb-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="rounded-lg border border-zinc-200/80 bg-zinc-50/70 px-3.5 py-2.5">
+              <div className="text-[11px] text-zinc-500">
+                Omzet Masuk (s.d. {latestPt?.day || 'akhir periode'})
+              </div>
+              <div className="mt-0.5 flex items-baseline gap-2">
+                <span className="text-sm font-bold tabular-nums-mono text-zinc-900">
+                  {formatIdr(actualCum, true)}
+                </span>
+                <span className="text-[11px] text-zinc-500 tabular-nums-mono">
+                  ({formatIdr(avgDaily, true)}/hari)
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-zinc-200/80 bg-zinc-50/70 px-3.5 py-2.5">
+              <div className="text-[11px] text-zinc-500">
+                Seharusnya per {latestPt?.day || 'hari ini'}
+              </div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                <span className="text-sm font-bold tabular-nums-mono text-zinc-900">
+                  {formatIdr(expectedCum, true)}
+                </span>
+                <span
+                  className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums-mono ${
+                    gap >= 0
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {gap >= 0
+                    ? `+${formatIdr(gap, true)} di atas jadwal`
+                    : `Tertinggal ${formatIdr(Math.abs(gap), true)}`}
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-zinc-200/80 bg-zinc-50/70 px-3.5 py-2.5">
+              <div className="text-[11px] text-zinc-500">
+                {remainingDays > 0 ? `Kejaran Harian (${remainingDays} hari sisa)` : 'Status Akhir Bulan'}
+              </div>
+              <div className="mt-0.5 flex items-baseline gap-2">
+                <span className="text-sm font-bold tabular-nums-mono text-emerald-700">
+                  {remainingTarget > 0 ? `${formatIdr(neededPerDay, true)} / hari` : 'Target Tercapai'}
+                </span>
+                {remainingTarget > 0 && remainingDays > 0 && (
+                  <span className="text-[11px] text-zinc-500 tabular-nums-mono">
+                    (sisa {formatIdr(remainingTarget, true)})
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
           <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={pacingData} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
@@ -548,7 +616,7 @@ export const ExecutiveSection: React.FC<ExecutiveSectionProps> = ({
                 <Tooltip
                   formatter={(value: number, name: string) => [
                     formatIdr(value),
-                    name === 'cumulativeGmv' ? 'GMV Kumulatif' : 'Target Pacing',
+                    name === 'cumulativeGmv' ? 'Omzet Terkumpul' : 'Jalur Target Ideal',
                   ]}
                   contentStyle={{
                     borderRadius: '8px',
@@ -577,7 +645,8 @@ export const ExecutiveSection: React.FC<ExecutiveSectionProps> = ({
             </ResponsiveContainer>
           </div>
         </div>
-      )}
+        );
+      })()}
     </section>
   );
 };
