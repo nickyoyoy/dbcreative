@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ExternalLink, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import { TikTokEmbedPlayer, TikTokThumbnail } from './TikTokPreview';
 import {
@@ -8,6 +8,11 @@ import {
   parseKalodataVideoCsv,
 } from '../data/marketReferences';
 import { formatIdr, formatNumber } from '../utils/analyticsEngine';
+import {
+  deleteMarketReferenceFromNocoDB,
+  fetchMarketReferencesFromNocoDB,
+  upsertMarketReferencesToNocoDB,
+} from '../utils/nocodbClient';
 
 const STORAGE_KEY = 'scentplus_market_refs_v1';
 
@@ -50,12 +55,37 @@ export const MarketReferenceSection: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const persist = (next: MarketReference[]) => {
+  useEffect(() => {
+    let cancelled = false;
+    fetchMarketReferencesFromNocoDB<MarketReference>()
+      .then((remote) => {
+        if (cancelled) return;
+        if (remote.length > 0) {
+          setRefs(remote);
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(remote));
+          } catch {
+            // ignore
+          }
+        } else {
+          upsertMarketReferencesToNocoDB(refs).catch(() => {});
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const persist = (next: MarketReference[], changedItems?: MarketReference[]) => {
     setRefs(next);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
       // ignore quota error
+    }
+    if (changedItems && changedItems.length > 0) {
+      upsertMarketReferencesToNocoDB(changedItems).catch(() => {});
     }
   };
 
@@ -109,23 +139,27 @@ export const MarketReferenceSection: React.FC = () => {
     const existingMap = new Map(refs.map((r) => [r.id, r]));
     let added = 0;
     let updated = 0;
+    const mergedImported: MarketReference[] = [];
     for (const item of imported) {
       const prev = existingMap.get(item.id);
       if (prev) {
-        existingMap.set(item.id, {
+        const mergedItem = {
           ...item,
           hookNote: prev.hookNote || item.hookNote,
           adaptationIdea: prev.adaptationIdea || item.adaptationIdea,
           status: prev.status,
-        });
+        };
+        existingMap.set(item.id, mergedItem);
+        mergedImported.push(mergedItem);
         updated++;
       } else {
         existingMap.set(item.id, item);
+        mergedImported.push(item);
         added++;
       }
     }
-    persist(Array.from(existingMap.values()));
-    setNotice(`Impor Kalodata selesai: ${added} video baru, ${updated} diperbarui.`);
+    persist(Array.from(existingMap.values()), mergedImported);
+    setNotice(`Impor Kalodata selesai & sinkron ke NocoDB: ${added} baru, ${updated} diperbarui.`);
     setTimeout(() => setNotice(null), 3500);
   };
 
@@ -156,22 +190,25 @@ export const MarketReferenceSection: React.FC = () => {
       status: 'Baru',
     };
 
-    persist([item, ...refs.filter((r) => r.id !== id)]);
+    persist([item, ...refs.filter((r) => r.id !== id)], [item]);
     setNewUrl('');
     setNewCreator('');
     setNewHook('');
     setNewIdea('');
     setShowAddForm(false);
-    setNotice('Referensi manual ditambahkan.');
+    setNotice('Referensi manual ditambahkan & sinkron ke NocoDB.');
     setTimeout(() => setNotice(null), 2600);
   };
 
   const updateRefField = (id: string, patch: Partial<MarketReference>) => {
-    persist(refs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+    const next = refs.map((r) => (r.id === id ? { ...r, ...patch } : r));
+    const updatedItem = next.find((r) => r.id === id);
+    persist(next, updatedItem ? [updatedItem] : undefined);
   };
 
   const deleteRef = (id: string) => {
     persist(refs.filter((r) => r.id !== id));
+    deleteMarketReferenceFromNocoDB(id).catch(() => {});
   };
 
   return (

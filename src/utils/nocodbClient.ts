@@ -270,3 +270,64 @@ export async function saveMonthlyTargetsToNocoDB(
     throw new Error(`Gagal menyimpan target bulanan ke NocoDB (${res.status})`);
   }
 }
+
+export async function fetchMarketReferencesFromNocoDB<T>(): Promise<T[]> {
+  const rows = await fetchAllRecords<Record<string, unknown>>(NOCODB_TABLES.marketReferences, 200);
+  const items: T[] = [];
+  for (const r of rows) {
+    const parsed = safeJson<T>(String(r.payload_json ?? ''));
+    if (parsed) items.push(parsed);
+  }
+  return items;
+}
+
+export async function upsertMarketReferencesToNocoDB<T extends { id: string }>(
+  items: T[]
+): Promise<void> {
+  if (items.length === 0) return;
+  const rows = await fetchAllRecords<Record<string, unknown>>(NOCODB_TABLES.marketReferences, 200);
+  const existingByRefId = new Map<string, number>();
+  for (const r of rows) {
+    if (r.ref_id && r.Id) existingByRefId.set(String(r.ref_id), Number(r.Id));
+  }
+
+  const toPatch: Record<string, unknown>[] = [];
+  const toInsert: Record<string, unknown>[] = [];
+  for (const item of items) {
+    const nocoId = existingByRefId.get(item.id);
+    if (nocoId) {
+      toPatch.push({ Id: nocoId, ref_id: item.id, payload_json: JSON.stringify(item) });
+    } else {
+      toInsert.push({ ref_id: item.id, payload_json: JSON.stringify(item) });
+    }
+  }
+
+  if (toPatch.length > 0) {
+    const res = await fetch(`/api/nocodb/api/v2/tables/${NOCODB_TABLES.marketReferences}/records`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(toPatch),
+    });
+    if (!res.ok) throw new Error(`Gagal update Referensi Market ke NocoDB (${res.status})`);
+  }
+
+  if (toInsert.length > 0) {
+    const res = await fetch(`/api/nocodb/api/v2/tables/${NOCODB_TABLES.marketReferences}/records`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(toInsert),
+    });
+    if (!res.ok) throw new Error(`Gagal simpan Referensi Market ke NocoDB (${res.status})`);
+  }
+}
+
+export async function deleteMarketReferenceFromNocoDB(refId: string): Promise<void> {
+  const rows = await fetchAllRecords<Record<string, unknown>>(NOCODB_TABLES.marketReferences, 200);
+  const target = rows.find((r) => String(r.ref_id) === refId);
+  if (!target?.Id) return;
+  await fetch(`/api/nocodb/api/v2/tables/${NOCODB_TABLES.marketReferences}/records`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify([{ Id: target.Id }]),
+  });
+}
