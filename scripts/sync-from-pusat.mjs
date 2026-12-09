@@ -20,6 +20,7 @@ const NOCODB_TOKEN = process.env.NOCODB_TOKEN || '';
 
 const TABLES = {
   videos: 'mzq0zxoskr7u3i3',
+  products: 'mourg861zjqj4f6',
   pacing: 'm1ilq87ljfnz2c7',
   summaries: 'mlki3henyvqbt7p',
 };
@@ -41,6 +42,26 @@ function toWibDate(isoOrDate) {
   return wib.toISOString().slice(0, 10);
 }
 
+function inferProductFromTitle(title, existingProducts) {
+  const lower = (title || '').toLowerCase();
+  const rules = [
+    [/925|mantradhara/i, /925/i],
+    [/fiore/i, /fiore/i],
+    [/duo elite/i, /duo elite/i],
+    [/s effect|side effect/i, /s effect/i],
+    [/black catalog|\b505\b/i, /black catalog|505/i],
+    [/staycation/i, /staycation/i],
+    [/dominant wild/i, /dominant wild/i],
+    [/dominant|pro player/i, /pro player dominant|dominant/i],
+  ];
+  for (const [titleRe, prodRe] of rules) {
+    if (titleRe.test(lower)) {
+      const match = existingProducts.find((p) => prodRe.test(p.productName) || prodRe.test(p.variant || ''));
+      if (match) return { productId: match.productId, productName: match.productName };
+    }
+  }
+  return null;
+}
 function formatDayLabel(iso) {
   const [, m, d] = iso.split('-').map(Number);
   return `${d} ${MONTHS_ID[(m || 1) - 1] ?? ''}`;
@@ -234,12 +255,14 @@ async function main() {
   console.log('Totals Daily  :', totals.daily);
 
   // 2. Baca NocoDB & JSON cadangan untuk mempertahankan semua tag manual & cover
-  const [nocoVideos, nocoPacing, nocoSummaries] = await Promise.all([
+  const [nocoVideos, nocoProducts, nocoPacing, nocoSummaries] = await Promise.all([
     fetchNocoAll(TABLES.videos, 500),
+    fetchNocoAll(TABLES.products, 100),
     fetchNocoAll(TABLES.pacing, 100),
     fetchNocoAll(TABLES.summaries, 10),
   ]);
   const fallbackJson = JSON.parse(fs.readFileSync(DATASET_PATH, 'utf8'));
+  const baseProducts = fallbackJson.products || [];
   const jsonById = new Map((fallbackJson.videos || []).map((v) => [String(v.id), v]));
   const nocoById = new Map(nocoVideos.map((r) => [String(r.video_id), r]));
 
@@ -278,8 +301,16 @@ async function main() {
     const format = existingNoco?.format || existingJson?.format || UNTAGGED;
     const cta = existingNoco?.cta || existingJson?.cta || UNTAGGED;
     const replicatedCount = Number(existingNoco?.replicated_count ?? existingJson?.replicatedCount ?? 0);
-    const productId = existingNoco?.product_id || existingJson?.productId || '';
-    const productName = existingNoco?.product_name || existingJson?.productName || 'Produk Scentplus';
+    const inferred = !existingNoco?.product_id && !existingJson?.productId
+      ? inferProductFromTitle(agg.title, baseProducts)
+      : null;
+    const productId = existingNoco?.product_id || existingJson?.productId || inferred?.productId || '';
+    const productName =
+      existingNoco?.product_name && existingNoco.product_name !== 'Produk Scentplus'
+        ? existingNoco.product_name
+        : existingJson?.productName && existingJson.productName !== 'Produk Scentplus'
+          ? existingJson.productName
+          : inferred?.productName || 'Produk Scentplus';
     const hookOpening = existingNoco?.hook_opening || existingJson?.hookOpening || agg.title.slice(0, 120);
     const creativeAngle = existingNoco?.creative_angle || existingJson?.creativeAngle || `Official @scentplus video`;
     const funnelTag = existingNoco?.funnel_tag || existingJson?.funnelTag;
@@ -317,6 +348,8 @@ async function main() {
     nextJsonVideos.push(jsonRecord);
 
     const nocoPayload = {
+      product_id: productId,
+      product_name: productName,
       views: jsonRecord.views,
       interactions: jsonRecord.interactions,
       product_clicks: jsonRecord.productClicks,
@@ -352,6 +385,37 @@ async function main() {
 
   nextJsonVideos.sort((a, b) => b.gmv - a.gmv || b.views - a.views);
   console.log(`Video NocoDB: ${videoPatches.length} update, ${videoInserts.length} insert baru`);
+
+  // Hitung ulang ringkasan produk langsung dari nextJsonVideos agar cocok 100% dengan total GMV
+  const prodTemplateById = new Map(baseProducts.map((p) => [p.productId, p]));
+  const prodAgg = new Map();
+  for (const v of nextJsonVideos) {
+    const pid = v.productId || 'other-scentplus';
+    const tmpl = prodTemplateById.get(pid);
+    let rec = prodAgg.get(pid);
+    if (!rec) {
+      rec = {
+        productId: pid,
+        productName: tmpl?.productName || v.productName || 'Produk Scentplus Lainnya',
+        variant: tmpl?.variant || v.productName || 'Varian Scentplus lainnya (belum dipetakan ke SKU)',
+        code: tmpl?.code || 'SP',
+        accentBg: tmpl?.accentBg || 'bg-zinc-100',
+        accentText: tmpl?.accentText || 'text-zinc-700',
+        unitsSold: 0,
+        gmv: 0,
+        salesGeneratingVideos: 0,
+        totalVideos: 0,
+        videoIds: [],
+      };
+      prodAgg.set(pid, rec);
+    }
+    rec.unitsSold += v.unitsSold;
+    rec.gmv += v.gmv;
+    rec.totalVideos += 1;
+    if (v.gmv > 0 || v.paidOrders > 0) rec.salesGeneratingVideos += 1;
+    rec.videoIds.push(v.id);
+  }
+  const nextProducts = [...prodAgg.values()].sort((a, b) => b.gmv - a.gmv);
 
   if (!APPLY) {
     console.log('\nDry-run selesai. Tambahkan --apply untuk menulis ke NocoDB dan JSON cadangan.');
@@ -444,6 +508,41 @@ async function main() {
     });
   }
 
+  // 5b. Upsert product_performance
+  const prodByNocoId = new Map(nocoProducts.map((p) => [String(p.product_id), p]));
+  const prodPatches = [];
+  const prodInserts = [];
+  for (const p of nextProducts) {
+    const existing = prodByNocoId.get(p.productId);
+    const row = {
+      product_id: p.productId,
+      product_name: p.productName,
+      variant: p.variant,
+      code: p.code,
+      accent_bg: p.accentBg,
+      accent_text: p.accentText,
+      units_sold: p.unitsSold,
+      gmv: p.gmv,
+      sales_generating_videos: p.salesGeneratingVideos,
+      total_videos: p.totalVideos,
+      video_ids_json: JSON.stringify(p.videoIds),
+    };
+    if (existing) prodPatches.push({ Id: existing.Id, ...row });
+    else prodInserts.push(row);
+  }
+  if (prodPatches.length) {
+    await nocoApi(`/api/v2/tables/${TABLES.products}/records`, {
+      method: 'PATCH',
+      body: JSON.stringify(prodPatches),
+    });
+  }
+  if (prodInserts.length) {
+    await nocoApi(`/api/v2/tables/${TABLES.products}/records`, {
+      method: 'POST',
+      body: JSON.stringify(prodInserts),
+    });
+  }
+
   // 6. Update JSON cadangan
   const updatedJson = {
     meta: {
@@ -455,7 +554,7 @@ async function main() {
     },
     totals,
     dailyPacing,
-    products: fallbackJson.products || [],
+    products: nextProducts,
     videos: nextJsonVideos,
   };
   fs.writeFileSync(DATASET_PATH, JSON.stringify(updatedJson, null, 2), 'utf8');

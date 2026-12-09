@@ -510,8 +510,15 @@ export function App() {
 
   const currentNav = NAV_ITEMS.find((n) => n.id === activeSection) ?? NAV_ITEMS[0];
 
+  const isCustomVideoSlice =
+    dateRange.preset === 'last_month' ||
+    dateRange.preset === 'last_30' ||
+    (dateRange.preset === 'custom' && !(dateRange.from === dateRange.to && dateRange.to === maxDate));
+
   const periodLabel = payload
-    ? `${formatShortDate(dateRange.from)} – ${formatShortDate(dateRange.to)} 2026`
+    ? `${formatShortDate(dateRange.from)} – ${formatShortDate(dateRange.to)} 2026${
+        isCustomVideoSlice ? ' (GMV & pacing sesuai rentang; rincian video tetap 38 hari)' : ''
+      }`
     : 'Memuat periode';
 
   const renderSidebarNav = (isMobile = false) => (

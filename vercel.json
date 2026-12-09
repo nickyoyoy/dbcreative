@@ -1,10 +1,6 @@
 {
   "rewrites": [
     {
-      "source": "/api/nocodb/(.*)",
-      "destination": "/api/nocodb/$1"
-    },
-    {
       "source": "/((?!api/|assets/|covers/|data/).*)",
       "destination": "/index.html"
     }
