@@ -228,10 +228,14 @@ export const FunnelMixSection: React.FC<FunnelMixSectionProps> = ({ videos, asOf
             ))}
           </ul>
         )}
-        <p className="px-4 py-3 border-t border-zinc-100 text-[11px] text-zinc-500 leading-relaxed">
-          Data dashboard adalah agregat per video, jadi kita tidak bisa melacak satu penonton dari TOFU sampai beli. Daftar ini hanya menunjukkan celah konten lanjutan.
-          Untuk benar-benar menggiring penonton yang sama, biasanya dipakai retargeting iklan TikTok ke penonton video, di luar data dashboard ini.
-        </p>
+        <div className="px-4 py-3 border-t border-zinc-100 bg-zinc-50/60 text-[11px] text-zinc-500 leading-relaxed space-y-1">
+          <p>
+            <strong className="text-zinc-700">Cara menyelesaikan daftar ini:</strong> Upload video lanjutan (<strong className="text-zinc-700">MOFU</strong> atau <strong className="text-zinc-700">BOFU</strong>) di <span className="font-medium text-zinc-700">@scentplus</span> dengan menautkan keranjang kuning produk terkait. Setelah sync harian jam <span className="font-medium text-zinc-700">08:00 WIB</span> dan video terdeteksi sebagai MOFU/BOFU (otomatis dari caption/CTA atau tag manual), produk ini akan otomatis hilang dari daftar.
+          </p>
+          <p>
+            Data dashboard adalah agregat per video, jadi daftar ini menunjukkan celah konten lanjutan. Untuk menggiring penonton yang sama persis, gunakan retargeting iklan TikTok ke penonton video.
+          </p>
+        </div>
       </div>
     </div>
   );
