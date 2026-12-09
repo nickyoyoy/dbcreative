@@ -416,11 +416,33 @@ export function App() {
     if (dateRange.preset === 'last_30') {
       return monthlyTargets[activeMonthKey] ?? DEFAULT_MONTHLY_TARGET;
     }
+    if (dateRange.preset === 'custom') {
+      if (dateRange.from !== dateRange.to) {
+        if (dateRange.from.slice(0, 7) === dateRange.to.slice(0, 7)) {
+          return monthlyTargets[activeMonthKey] ?? DEFAULT_MONTHLY_TARGET;
+        }
+        const months = [...new Set(filteredPacing.map((p) => p.date.slice(0, 7)))];
+        if (months.length > 0) {
+          return months.reduce(
+            (sum, ym) => sum + (monthlyTargets[ym] ?? DEFAULT_MONTHLY_TARGET),
+            0
+          );
+        }
+      }
+    }
     const [year, month] = activeMonthKey.split('-').map(Number);
     const daysInMonth = year && month ? new Date(year, month, 0).getDate() : 30;
     const monthTarget = monthlyTargets[activeMonthKey] ?? DEFAULT_MONTHLY_TARGET;
     return Math.round((monthTarget / daysInMonth) * rangeDaysCount);
-  }, [dateRange.preset, dateRange.from, activeMonthKey, rangeDaysCount, filteredPacing, monthlyTargets]);
+  }, [
+    dateRange.preset,
+    dateRange.from,
+    dateRange.to,
+    activeMonthKey,
+    rangeDaysCount,
+    filteredPacing,
+    monthlyTargets,
+  ]);
 
   const handleSaveMonthlyTarget = (ym: string, amount: number) => {
     const safeAmount = Math.max(1_000_000, Math.round(amount));
