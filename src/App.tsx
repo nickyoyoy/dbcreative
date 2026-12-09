@@ -478,10 +478,10 @@ export function App() {
     () =>
       computeProductMetrics(
         enrichedAll,
-        timeframe === 'monthly' ? payload?.products : undefined,
+        dateRange.preset === 'all' ? payload?.products : undefined,
         summary.gmvActual
       ),
-    [enrichedAll, payload?.products, timeframe, summary.gmvActual]
+    [enrichedAll, payload?.products, dateRange.preset, summary.gmvActual]
   );
   const hooks = useMemo(() => computeHookMetrics(enrichedAll), [enrichedAll]);
   const rangeLabelText = `${dateRange.label} (${formatShortDate(dateRange.from)} – ${formatShortDate(dateRange.to)} 2026)`;
@@ -932,7 +932,7 @@ export function App() {
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-zinc-500">
             <span>Scentplus Creative Department • Official @scentplus TikTok Shop Open API</span>
             <span className="tabular-nums-mono font-mono text-[11px]">
-              {(payload?.totals.monthly.activeVideos ?? videos.length).toLocaleString('id-ID')} video aktif ({videos.length} terindeks) • Target Bulanan Rp300.000.000
+              {(payload?.totals.monthly.activeVideos ?? videos.length).toLocaleString('id-ID')} video aktif ({videos.length} terindeks) • Target Bulanan Rp{(monthlyTargets[activeMonthKey] ?? DEFAULT_MONTHLY_TARGET).toLocaleString('id-ID')}
             </span>
           </div>
         </footer>
