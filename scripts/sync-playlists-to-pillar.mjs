@@ -93,15 +93,14 @@ async function main() {
   console.log('Matched Pillar Playlists:', JSON.stringify(matchedPlaylists));
   console.log('Total mapped video IDs:', videoToPillar.size);
 
-  // Update local JSON snapshot
+  // Strict Playlist Sync: video di luar playlist Pillar diset ke "Belum ditag"
   const jsonPath = path.resolve('public/data/scentplus-real-nov2026.json');
   const dataset = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
   let jsonUpdated = 0;
   for (const v of dataset.videos) {
-    const mapped = videoToPillar.get(String(v.id));
-    if (mapped && v.pillar !== mapped) {
-      console.log(`JSON update ${v.id}: "${v.pillar}" -> "${mapped}"`);
-      v.pillar = mapped;
+    const targetPillar = videoToPillar.get(String(v.id)) || 'Belum ditag';
+    if (v.pillar !== targetPillar) {
+      v.pillar = targetPillar;
       jsonUpdated++;
     }
   }
@@ -120,19 +119,23 @@ async function main() {
       const nocoJson = await nocoRes.json();
       const toPatch = [];
       for (const row of nocoJson.list || []) {
-        const mapped = videoToPillar.get(String(row.video_id));
-        if (mapped && row.pillar !== mapped) {
-          toPatch.push({ Id: row.Id, pillar: mapped });
+        const targetPillar = videoToPillar.get(String(row.video_id)) || 'Belum ditag';
+        if (row.pillar !== targetPillar) {
+          toPatch.push({ Id: row.Id, pillar: targetPillar });
         }
       }
-      if (toPatch.length > 0) {
+      for (let i = 0; i < toPatch.length; i += 50) {
+        const chunk = toPatch.slice(i, i + 50);
         const patchRes = await fetch(`${NOCODB_URL}/api/v2/tables/${VIDEOS_TABLE_ID}/records`, {
           method: 'PATCH',
           headers: { 'xc-token': NOCODB_TOKEN, 'Content-Type': 'application/json' },
-          body: JSON.stringify(toPatch),
+          body: JSON.stringify(chunk),
         });
         if (patchRes.ok) {
-          nocoUpdated = toPatch.length;
+          nocoUpdated += chunk.length;
+        } else {
+          const errTxt = await patchRes.text().catch(() => '');
+          console.error('NocoDB PATCH error:', patchRes.status, errTxt.slice(0, 200));
         }
       }
     }
