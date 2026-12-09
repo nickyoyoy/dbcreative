@@ -48,7 +48,10 @@ export const FunnelMixSection: React.FC<FunnelMixSectionProps> = ({ videos, asOf
   const recent = useMemo(() => videosPublishedWithin(videos, asOfDate, windowDays), [videos, asOfDate, windowDays]);
   const mix = useMemo(() => computeMix(recent, targets), [recent, targets]);
   const flow = useMemo(() => computeFlow(videos), [videos]);
-  const followUps = useMemo(() => buildFollowUps(videos, asOfDate, 30), [videos, asOfDate]);
+  const followUps = useMemo(
+    () => buildFollowUps(videos, asOfDate, 30).filter((r) => r.advice !== 'Seimbang'),
+    [videos, asOfDate]
+  );
 
   const targetSum = CORE_STAGES.reduce((a, s) => a + targets[s], 0);
 
@@ -188,7 +191,9 @@ export const FunnelMixSection: React.FC<FunnelMixSectionProps> = ({ videos, asOf
           </p>
         </div>
         {followUps.length === 0 ? (
-          <p className="px-4 py-6 text-xs text-zinc-500">Belum ada video TOFU yang bisa ditindaklanjuti.</p>
+          <p className="px-4 py-6 text-xs text-zinc-500">
+            Semua produk dengan traffic TOFU terbesar sudah memiliki konten lanjutan MOFU dan BOFU dalam 30 hari terakhir.
+          </p>
         ) : (
           <ul className="divide-y divide-zinc-100">
             {followUps.map((r) => (
