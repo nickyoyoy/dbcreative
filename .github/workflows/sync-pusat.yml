@@ -37,8 +37,9 @@ jobs:
         run: |
           if [ -n "$TREG_TOKEN" ]; then
             node scripts/fetch-all-covers-local.mjs
+            node scripts/sync-playlists-to-pillar.mjs
           else
-            echo "TREG_TOKEN tidak diset, lewati tarik cover."
+            echo "TREG_TOKEN tidak diset, lewati tarik cover & sync playlist."
           fi
 
       - name: Commit & push pembaruan dataset dan cover
