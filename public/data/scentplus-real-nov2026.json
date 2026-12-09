@@ -2895,7 +2895,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "MOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Membahas karakter produk tanpa ajakan beli"
     },
     {
       "id": "7705766691988409618",
@@ -3492,7 +3495,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption tidak informatif, tidak ada CTA, butuh peninjauan"
     },
     {
       "id": "7714678791859145991",
@@ -4569,7 +4575,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "BOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption promosikan 9.9, urgensi beli"
     },
     {
       "id": "7700843269516758279",
@@ -5046,7 +5055,10 @@
         "paidOrders": 1,
         "unitsSold": 1,
         "gmv": 304220
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Ajakan menonton, tanpa ajakan beli atau pilihan produk"
     },
     {
       "id": "7712404000796151058",
@@ -5123,7 +5135,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "BOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption menonjolkan harga promo, mengarah pada pembelian"
     },
     {
       "id": "7678215607795354888",
@@ -5320,7 +5335,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption mengajak, tanpa ajakan beli atau perbandingan, fokus brand awareness"
     },
     {
       "id": "7311711604813384965",
@@ -6357,7 +6375,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7326763160151641350",
@@ -6514,7 +6535,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7711701573172268295",
@@ -6711,7 +6735,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "MOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Rekomendasi produk tanpa ajakan beli langsung"
     },
     {
       "id": "7580279449665490184",
@@ -8188,7 +8215,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption hanya hashtag, tidak ada ajakan beli atau pilihan produk"
     },
     {
       "id": "7704975712452840756",
@@ -8505,7 +8535,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption perkenalkan produk, tanpa ajakan beli"
     },
     {
       "id": "7709076402875665671",
@@ -8622,7 +8655,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7262307446671133958",
@@ -8659,7 +8695,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7709394683683802386",
@@ -8736,7 +8775,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Pertanyaan mengajak komentar, tanpa ajakan beli atau info produk"
     },
     {
       "id": "7704977052381875457",
@@ -8773,7 +8815,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "BOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Menyebut diskon, fokus pada promo pembelian"
     },
     {
       "id": "7704972175543078152",
@@ -8810,7 +8855,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7705417408244239623",
@@ -8847,7 +8895,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption memperkenalkan produk tanpa ajakan beli atau perbandingan"
     },
     {
       "id": "7704905087449156871",
@@ -8884,7 +8935,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7709368273757801746",
@@ -9001,7 +9055,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption deskriptif tanpa ajakan beli, fokus pada aroma"
     },
     {
       "id": "7706852397749914888",
@@ -9078,7 +9135,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7713143250244226311",
@@ -9115,7 +9175,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7700937322258238738",
@@ -9152,7 +9215,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7706861913862540552",
@@ -9269,7 +9335,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7712023812652535058",
@@ -9346,7 +9415,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "BOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Ajakan beli keras 'Go get yours today'"
     },
     {
       "id": "7702201796466609415",
@@ -9383,7 +9455,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7706479840664276242",
@@ -9420,7 +9495,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7706780276151635208",
@@ -9457,7 +9535,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "BOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Ajakan beli keras dengan urgensi, tanpa harga"
     },
     {
       "id": "7709757312931466503",
@@ -9534,7 +9615,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "MOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Memberi rekomendasi parfum untuk cuaca panas, membantu memilih tanpa ajakan beli"
     },
     {
       "id": "7705311092859292936",
@@ -9571,7 +9655,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption deskriptif, tanpa ajakan beli atau perbandingan"
     },
     {
       "id": "7712735110629444916",
@@ -9648,7 +9735,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Tidak ada ajakan beli, hanya interaksi ringan, cocok TOFU"
     },
     {
       "id": "7706094412090215687",
@@ -9685,7 +9775,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7706105902587202834",
@@ -9722,7 +9815,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7704297692159282439",
@@ -9759,7 +9855,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption hanya deskripsi aroma, tanpa ajakan beli"
     },
     {
       "id": "7710124546681998599",
@@ -9836,7 +9935,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7716488991876451591",
@@ -9873,7 +9975,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7711276098318863623",
@@ -10030,7 +10135,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7716196294192057618",
@@ -10067,7 +10175,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Pertanyaan ajakan komentar, tanpa ajakan beli"
     },
     {
       "id": "7712067735597141255",
@@ -10304,7 +10415,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Tidak ada ajakan beli, hanya interaksi umum dan hashtag"
     },
     {
       "id": "7713263308173741319",
@@ -10341,7 +10455,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption hanya menampilkan produk tanpa ajakan beli, cocok untuk pengenalan brand"
     },
     {
       "id": "7714298239964515591",
@@ -10378,7 +10495,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "MOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Review produk, beri rekomendasi, tanpa ajakan beli"
     },
     {
       "id": "7706853429741702407",
@@ -10455,7 +10575,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption hanya hashtag, tanpa CTA atau info produk"
     },
     {
       "id": "7698656569981979922",
@@ -10492,7 +10615,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7701210923444456711",
@@ -10529,7 +10655,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7710984392973225224",
@@ -10606,7 +10735,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7711711357191687442",
@@ -10723,7 +10855,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption hanya sapaan, tanpa ajakan beli atau info produk"
     },
     {
       "id": "7704180366260718855",
@@ -10760,7 +10895,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Hanya sebut produk, tanpa ajakan beli atau perbandingan"
     },
     {
       "id": "7709077630665886984",
@@ -10837,7 +10975,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7703847607881239826",
@@ -10874,7 +11015,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7713996837618781448",
@@ -10911,7 +11055,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7711266951061900551",
@@ -10988,7 +11135,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption hanya deskripsi aroma, tanpa ajakan beli atau pilihan produk"
     },
     {
       "id": "7713084753414524167",
@@ -11025,7 +11175,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7704266376277544198",
@@ -11062,7 +11215,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7698343956396002567",
@@ -11099,7 +11255,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Pertanyaan ajakan komentar, tanpa ajakan beli"
     },
     {
       "id": "7712733139621252359",
@@ -11216,7 +11375,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7512402920986496312",
@@ -11253,7 +11415,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7701605477251058952",
@@ -11290,7 +11455,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7709492526813793554",
@@ -11407,7 +11575,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption hanya menyebut pemenang, tanpa ajakan beli"
     },
     {
       "id": "7699777136747498770",
@@ -11444,7 +11615,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption hanya brand awareness, tanpa ajakan beli atau pilihan produk"
     },
     {
       "id": "7702014462609329426",
@@ -11481,7 +11655,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "BOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Ajakan cek keranjang kuning sekarang, urgensi beli tanpa harga"
     },
     {
       "id": "7713559778747747590",
@@ -11518,7 +11695,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption hanya deskripsi, tanpa ajakan beli"
     },
     {
       "id": "7713086096732671240",
@@ -11555,7 +11735,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption hanya menyebut brand, tanpa ajakan beli"
     },
     {
       "id": "7703439525011508488",
@@ -11592,7 +11775,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "BOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Sebut keranjang kuning dan harga, sinyal ajakan beli"
     },
     {
       "id": "7711017854841294098",
@@ -11709,7 +11895,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7712726036810665268",
@@ -11826,7 +12015,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7703567555536899336",
@@ -11863,7 +12055,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7712502736142503186",
@@ -12020,7 +12215,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7684152117484915975",
@@ -12057,7 +12255,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "MOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Review produk, bantu pilih, tanpa ajakan beli"
     },
     {
       "id": "7706866607972224263",
@@ -12134,7 +12335,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7703116764292353332",
@@ -12171,7 +12375,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Menyebut produk, tanpa ajakan beli atau pilihan, hanya hook"
     },
     {
       "id": "7703438329026563336",
@@ -12208,7 +12415,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7710212731072285960",
@@ -12365,7 +12575,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7708989175629991176",
@@ -12442,7 +12655,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Tidak ada ajakan beli, hanya percakapan umum, cocok TOFU"
     },
     {
       "id": "7683434387177884946",
@@ -12479,7 +12695,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7706865193166327048",
@@ -12596,7 +12815,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7709883489075744018",
@@ -12673,7 +12895,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Caption hanya menyebut harga, tanpa ajakan beli"
     },
     {
       "id": "7710229601347276050",
@@ -12750,7 +12975,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "MOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Sebut keranjang kuning & harga, CTA komentar, bukan ajakan beli keras"
     },
     {
       "id": "7600290036034080007",
@@ -12787,7 +13015,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Pertanyaan umum, tanpa ajakan beli, fokus hiburan"
     },
     {
       "id": "7706868381827353874",
@@ -12824,7 +13055,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "MOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Sebut keranjang bundling tanpa harga/urgency, ajakan lembut"
     },
     {
       "id": "7683009257381350674",
@@ -12861,7 +13095,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7616638067906104597",
@@ -12898,7 +13135,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Fallback default AI"
     },
     {
       "id": "7559202461936913675",
@@ -12935,7 +13175,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "BOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Promo 3 hari, ajakan ke keranjang kuning"
     },
     {
       "id": "7153530298750323995",
@@ -12972,7 +13215,10 @@
         "paidOrders": 0,
         "unitsSold": 0,
         "gmv": 0
-      }
+      },
+      "funnelTag": "TOFU",
+      "funnelSource": "ai",
+      "funnelReason": "Ajakan komentar, tidak ada ajakan beli atau promo"
     }
   ]
 }
