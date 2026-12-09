@@ -277,66 +277,6 @@ export const FunnelPerformanceSection: React.FC<FunnelPerformanceSectionProps> =
         </div>
       </div>
 
-      <div className="bg-white border border-zinc-200 rounded-xl shadow-xs">
-        <div className="px-4 py-3 border-b border-zinc-200">
-          <h3 className="text-sm font-semibold text-zinc-900">Cara menentukan tahap</h3>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Aturan dibaca dari atas ke bawah. Begitu ada yang cocok, aturan berikutnya tidak dipakai.
-          </p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-[11px] uppercase tracking-wider text-zinc-400">
-                <th className="text-left font-semibold px-4 py-2 w-10">No</th>
-                <th className="text-left font-semibold px-4 py-2">Kondisi di caption, hook, atau CTA</th>
-                <th className="text-left font-semibold px-4 py-2 w-32">Tahap</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-t border-zinc-100">
-                <td className="px-4 py-2.5 tabular-nums-mono text-zinc-500">1</td>
-                <td className="px-4 py-2.5 text-zinc-700">
-                  Ada kata ajakan beli, tapi CTA-nya Soft Engagement (teks dan CTA bertentangan)
-                </td>
-                <td className="px-4 py-2.5 font-semibold text-amber-700">Perlu Review</td>
-              </tr>
-              <tr className="border-t border-zinc-100">
-                <td className="px-4 py-2.5 tabular-nums-mono text-zinc-500">2</td>
-                <td className="px-4 py-2.5 text-zinc-700">
-                  Ada kata ajakan beli (promo, checkout, harga, diskon, bundle, paket, beli, buruan, stok, ongkir, gratis, murah, COD, order), atau CTA Urgency / Promo, Bundle Offer, Keranjang Kuning Direct
-                </td>
-                <td className="px-4 py-2.5 font-semibold text-zinc-900">BOFU</td>
-              </tr>
-              <tr className="border-t border-zinc-100">
-                <td className="px-4 py-2.5 tabular-nums-mono text-zinc-500">3</td>
-                <td className="px-4 py-2.5 text-zinc-700">
-                  Caption menyebut nama produk: Dominant, Signature, 925, S Effect atau Side Effect, Black Catalog, Pro Player, Fiore, Duo Elite, Twinpack
-                </td>
-                <td className="px-4 py-2.5 font-semibold text-zinc-900">MOFU</td>
-              </tr>
-              <tr className="border-t border-zinc-100">
-                <td className="px-4 py-2.5 tabular-nums-mono text-zinc-500">4</td>
-                <td className="px-4 py-2.5 text-zinc-700">
-                  CTA Product-Focused, meskipun caption tidak menyebut produk
-                </td>
-                <td className="px-4 py-2.5 font-semibold text-zinc-900">MOFU</td>
-              </tr>
-              <tr className="border-t border-zinc-100">
-                <td className="px-4 py-2.5 tabular-nums-mono text-zinc-500">5</td>
-                <td className="px-4 py-2.5 text-zinc-700">
-                  Tidak ada sinyal di atas, misalnya ajakan komentar, tren, atau hiburan
-                </td>
-                <td className="px-4 py-2.5 font-semibold text-zinc-900">TOFU</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div className="px-4 py-3 border-t border-zinc-100 bg-zinc-50/60 text-[11px] text-zinc-500 leading-relaxed">
-          Aturan kata kunci di atas hanya dipakai bila video belum ditag oleh analisis AI (dari caption, CTA, dan transkrip suara) atau belum dikoreksi manual oleh tim.
-        </div>
-      </div>
-
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
         {summaries.map((s) => {
           const clicksPer1000 = s.views > 0 ? (s.clicks / s.views) * 1000 : 0;
