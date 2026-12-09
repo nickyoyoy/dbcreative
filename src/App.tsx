@@ -81,7 +81,34 @@ type TagOverride = Pick<
 const STORAGE_KEY = 'scentplus_video_tags_v1';
 const FUNNEL_STORAGE_KEY = 'scentplus_funnel_tags_v1';
 const MONTHLY_TARGETS_KEY = 'scentplus_monthly_targets_v1';
+const DATE_RANGE_STORAGE_KEY = 'scentplus_date_range_v1';
 const DEFAULT_MONTHLY_TARGET = 300_000_000;
+
+function loadSavedDateRange(): DateRangeValue {
+  try {
+    const raw = localStorage.getItem(DATE_RANGE_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as DateRangeValue;
+      if (parsed?.preset && parsed?.from && parsed?.to) return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  return buildPresetRange('all', '2026-11-01', '2026-12-08');
+}
+
+function resolveDateRangeWithBounds(
+  current: DateRangeValue,
+  minD: string,
+  maxD: string
+): DateRangeValue {
+  if (current.preset !== 'custom') {
+    return buildPresetRange(current.preset, minD, maxD);
+  }
+  const from = current.from < minD ? minD : current.from > maxD ? maxD : current.from;
+  const to = current.to > maxD ? maxD : current.to < from ? from : current.to;
+  return { ...current, from, to };
+}
 
 function loadMonthlyTargets(): Record<string, number> {
   try {
@@ -190,9 +217,16 @@ export function App() {
   const [dbMode, setDbMode] = useState<'nocodb' | 'local'>('nocodb');
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
-  const [dateRange, setDateRange] = useState<DateRangeValue>(() =>
-    buildPresetRange('all', '2026-11-01', '2026-12-07')
-  );
+  const [dateRange, setDateRange] = useState<DateRangeValue>(loadSavedDateRange);
+
+  const handleDateRangeChange = (next: DateRangeValue) => {
+    setDateRange(next);
+    try {
+      localStorage.setItem(DATE_RANGE_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
   const [activeSection, setActiveSection] = useState<StudioSection>('overview');
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
@@ -236,13 +270,9 @@ export function App() {
           .catch(() => {});
         setLastUpdated(data.meta.pulledAt);
         if (data.dailyPacing.length > 0) {
-          setDateRange(
-            buildPresetRange(
-              'all',
-              data.dailyPacing[0].date,
-              data.dailyPacing[data.dailyPacing.length - 1].date
-            )
-          );
+          const minD = data.dailyPacing[0].date;
+          const maxD = data.dailyPacing[data.dailyPacing.length - 1].date;
+          setDateRange((prev) => resolveDateRangeWithBounds(prev, minD, maxD));
         }
         setDbMode('nocodb');
         setLoadError(null);
@@ -263,13 +293,9 @@ export function App() {
             setVideos(hydratedVideos);
             setLastUpdated(data.meta.pulledAt);
             if (data.dailyPacing.length > 0) {
-              setDateRange(
-                buildPresetRange(
-                  'all',
-                  data.dailyPacing[0].date,
-                  data.dailyPacing[data.dailyPacing.length - 1].date
-                )
-              );
+              const minD = data.dailyPacing[0].date;
+              const maxD = data.dailyPacing[data.dailyPacing.length - 1].date;
+              setDateRange((prev) => resolveDateRangeWithBounds(prev, minD, maxD));
             }
             setDbMode('local');
             setLoadError(null);
@@ -800,7 +826,7 @@ export function App() {
             <div className="flex flex-wrap items-center gap-2">
               <DateRangePicker
                 value={dateRange}
-                onChange={setDateRange}
+                onChange={handleDateRangeChange}
                 minDate={minDate}
                 maxDate={maxDate}
                 availableDates={availableDates}
