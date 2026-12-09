@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Radar,
   Plus,
@@ -256,6 +256,32 @@ export const CompetitorRadarSection: React.FC = () => {
   const [selectedHandle, setSelectedHandle] = useState<string>('ALL');
   const [playingVideo, setPlayingVideo] = useState<RadarVideo | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/data/competitor-radar.json?t=${Date.now()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((remote: RadarScanState | null) => {
+        if (cancelled || !remote?.competitors?.length || !remote.scannedAt) return;
+        setScanData((current) => {
+          const remoteTs = new Date(remote.scannedAt).getTime();
+          const currentTs = new Date(current.scannedAt).getTime();
+          if (Number.isFinite(remoteTs) && (!Number.isFinite(currentTs) || remoteTs > currentTs)) {
+            try {
+              localStorage.setItem(CACHE_KEY, JSON.stringify(remote));
+            } catch {
+              // ignore
+            }
+            return remote;
+          }
+          return current;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const saveWatchlist = (next: string[]) => {
     setWatchlist(next);

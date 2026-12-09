@@ -211,6 +211,60 @@ async function scanCompetitor(token, handle, days, minMultiplier) {
   };
 }
 
+export const DEFAULT_RADAR_HANDLES = [
+  'hmns.id',
+  'saffnco',
+  'mykonosofficial',
+  'scarlett_whitening',
+  'kahfeveryday',
+];
+
+export async function runCompetitorRadarScan({
+  token,
+  handles = DEFAULT_RADAR_HANDLES,
+  days = 30,
+  minMultiplier = 2.0,
+}) {
+  const cleanHandles = [
+    ...new Set((Array.isArray(handles) ? handles : []).map(cleanHandle).filter(Boolean)),
+  ].slice(0, 10);
+
+  const safeDays = Math.min(90, Math.max(1, Number(days) || 30));
+  const safeMinMult = Math.min(10, Math.max(1.1, Number(minMultiplier) || 2.0));
+
+  const results = await Promise.allSettled(
+    cleanHandles.map((h) => scanCompetitor(token, h, safeDays, safeMinMult))
+  );
+
+  const competitors = [];
+  const errors = [];
+
+  results.forEach((r, idx) => {
+    if (r.status === 'fulfilled') {
+      competitors.push(r.value);
+    } else {
+      errors.push({
+        handle: cleanHandles[idx],
+        error: r.reason instanceof Error ? r.reason.message : 'Gagal mengambil data akun.',
+      });
+    }
+  });
+
+  const allVideos = competitors.flatMap((c) => c.videos);
+  const anomalies = allVideos
+    .filter((v) => v.isAnomaly)
+    .sort((a, b) => b.spikeMultiplier - a.spikeMultiplier || b.views - a.views);
+
+  return {
+    scannedAt: new Date().toISOString(),
+    days: safeDays,
+    minMultiplier: safeMinMult,
+    competitors,
+    anomalies,
+    errors,
+  };
+}
+
 export default async function handler(req, res) {
   const token = process.env.TREG_TOKEN;
   if (!token) {
@@ -231,7 +285,7 @@ export default async function handler(req, res) {
   const rawHandles =
     body?.handles ||
     (typeof req.query.handles === 'string' ? req.query.handles.split(',') : null) ||
-    ['hmns.id', 'saffnco', 'mykonosofficial'];
+    DEFAULT_RADAR_HANDLES;
 
   const handles = [...new Set((Array.isArray(rawHandles) ? rawHandles : []).map(cleanHandle).filter(Boolean))].slice(
     0,
@@ -242,45 +296,16 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Minimal 1 username TikTok kompetitor diperlukan.' });
   }
 
-  const days = Math.min(90, Math.max(1, Number(body?.days ?? req.query.days ?? 30) || 30));
-  const minMultiplier = Math.min(
-    10,
-    Math.max(1.1, Number(body?.minMultiplier ?? req.query.minMultiplier ?? 2.0) || 2.0)
-  );
-
   try {
-    const results = await Promise.allSettled(
-      handles.map((h) => scanCompetitor(token, h, days, minMultiplier))
-    );
-
-    const competitors = [];
-    const errors = [];
-
-    results.forEach((r, idx) => {
-      if (r.status === 'fulfilled') {
-        competitors.push(r.value);
-      } else {
-        errors.push({
-          handle: handles[idx],
-          error: r.reason instanceof Error ? r.reason.message : 'Gagal mengambil data akun.',
-        });
-      }
+    const result = await runCompetitorRadarScan({
+      token,
+      handles,
+      days: body?.days ?? req.query.days ?? 30,
+      minMultiplier: body?.minMultiplier ?? req.query.minMultiplier ?? 2.0,
     });
-
-    const allVideos = competitors.flatMap((c) => c.videos);
-    const anomalies = allVideos
-      .filter((v) => v.isAnomaly)
-      .sort((a, b) => b.spikeMultiplier - a.spikeMultiplier || b.views - a.views);
 
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({
-      scannedAt: new Date().toISOString(),
-      days,
-      minMultiplier,
-      competitors,
-      anomalies,
-      errors,
-    });
+    return res.status(200).json(result);
   } catch (err) {
     return res.status(500).json({
       error: err instanceof Error ? err.message : 'Gagal menjalankan Radar Kompetitor.',

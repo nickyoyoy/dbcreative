@@ -29,7 +29,7 @@ jobs:
           NOCODB_TOKEN: ${{ secrets.NOCODB_TOKEN }}
         run: node scripts/sync-from-pusat.mjs --apply
 
-      - name: Tarik cover lokal untuk video baru (bila TREG_TOKEN diset)
+      - name: Tarik cover lokal, sync playlist & Radar Kompetitor (bila TREG_TOKEN diset)
         env:
           TREG_TOKEN: ${{ secrets.TREG_TOKEN }}
           NOCODB_URL: ${{ secrets.NOCODB_URL }}
@@ -38,15 +38,16 @@ jobs:
           if [ -n "$TREG_TOKEN" ]; then
             node scripts/fetch-all-covers-local.mjs
             node scripts/sync-playlists-to-pillar.mjs
+            node scripts/sync-competitor-radar.mjs
           else
-            echo "TREG_TOKEN tidak diset, lewati tarik cover & sync playlist."
+            echo "TREG_TOKEN tidak diset, lewati tarik cover, sync playlist & radar."
           fi
 
       - name: Commit & push pembaruan dataset dan cover
         run: |
           git config user.name "Bob Antigravity Bot"
           git config user.email "yoyoynick@gmail.com"
-          git add public/data/scentplus-real-nov2026.json public/covers/
+          git add public/data/scentplus-real-nov2026.json public/data/competitor-radar.json public/covers/
           if git diff --cached --quiet; then
             echo "Tidak ada perubahan dataset atau cover."
           else
