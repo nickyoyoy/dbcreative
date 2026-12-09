@@ -39,7 +39,9 @@ import {
 } from './utils/analyticsEngine';
 import {
   fetchDatasetFromNocoDB,
+  fetchMonthlyTargetsFromNocoDB,
   insertVideosToNocoDB,
+  saveMonthlyTargetsToNocoDB,
   updateVideoFunnelInNocoDB,
   updateVideoTagInNocoDB,
 } from './utils/nocodbClient';
@@ -218,6 +220,20 @@ export function App() {
         if (cancelled) return;
         setPayload(data);
         setVideos(data.videos);
+        fetchMonthlyTargetsFromNocoDB()
+          .then((remoteTargets) => {
+            if (cancelled || Object.keys(remoteTargets).length === 0) return;
+            setMonthlyTargets((prev) => {
+              const merged = { ...prev, ...remoteTargets };
+              try {
+                localStorage.setItem(MONTHLY_TARGETS_KEY, JSON.stringify(merged));
+              } catch {
+                // ignore
+              }
+              return merged;
+            });
+          })
+          .catch(() => {});
         setLastUpdated(data.meta.pulledAt);
         if (data.dailyPacing.length > 0) {
           setDateRange(
@@ -415,8 +431,20 @@ export function App() {
     } catch {
       // ignore storage quota errors
     }
-    setSyncNotice(`Target ${ym} diperbarui ke Rp${safeAmount.toLocaleString('id-ID')}`);
-    setTimeout(() => setSyncNotice(null), 2600);
+    if (dbMode === 'nocodb') {
+      saveMonthlyTargetsToNocoDB(next)
+        .then(() => {
+          setSyncNotice(`Target ${ym} tersimpan & sinkron ke NocoDB`);
+          setTimeout(() => setSyncNotice(null), 2600);
+        })
+        .catch(() => {
+          setSyncNotice(`Target ${ym} tersimpan lokal (sinkron NocoDB tertunda)`);
+          setTimeout(() => setSyncNotice(null), 3200);
+        });
+    } else {
+      setSyncNotice(`Target ${ym} diperbarui ke Rp${safeAmount.toLocaleString('id-ID')}`);
+      setTimeout(() => setSyncNotice(null), 2600);
+    }
   };
 
   const summary = useMemo(

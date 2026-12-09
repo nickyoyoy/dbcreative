@@ -219,3 +219,54 @@ export async function insertVideosToNocoDB(newVideos: VideoRecord[]): Promise<vo
     throw new Error(`Gagal menyimpan CSV ke NocoDB (${res.status})`);
   }
 }
+
+export async function fetchMonthlyTargetsFromNocoDB(): Promise<Record<string, number>> {
+  const rows = await fetchAllRecords<Record<string, unknown>>(NOCODB_TABLES.summaries, 20);
+  const targetRow = rows.find((r) => r.timeframe === 'monthly_targets');
+  if (!targetRow || !targetRow.period_label) return {};
+  const parsed = safeJson<Record<string, number>>(String(targetRow.period_label));
+  return parsed && typeof parsed === 'object' ? parsed : {};
+}
+
+export async function saveMonthlyTargetsToNocoDB(
+  targets: Record<string, number>
+): Promise<void> {
+  const rows = await fetchAllRecords<Record<string, unknown>>(NOCODB_TABLES.summaries, 20);
+  const existing = rows.find((r) => r.timeframe === 'monthly_targets');
+  const payload = {
+    timeframe: 'monthly_targets',
+    period_label: JSON.stringify(targets),
+    pulled_at: new Date().toISOString(),
+  };
+
+  if (existing && existing.Id) {
+    const res = await fetch(`/api/nocodb/api/v2/tables/${NOCODB_TABLES.summaries}/records`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ Id: existing.Id, ...payload }),
+    });
+    if (!res.ok) {
+      throw new Error(`Gagal update target bulanan ke NocoDB (${res.status})`);
+    }
+    return;
+  }
+
+  const res = await fetch(`/api/nocodb/api/v2/tables/${NOCODB_TABLES.summaries}/records`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ...payload,
+      total_gmv: 0,
+      total_views: 0,
+      total_clicks: 0,
+      total_orders: 0,
+      total_units: 0,
+      active_videos: 0,
+      published_in_period: 0,
+      sales_generating_count: 0,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Gagal menyimpan target bulanan ke NocoDB (${res.status})`);
+  }
+}
