@@ -309,10 +309,16 @@ export function App() {
     });
   }, [payload?.dailyPacing, dateRange.from, dateRange.to]);
 
-  const timeframeVideos = useMemo(
-    () => filterVideosByTimeframe(videosWithFunnel, timeframe),
-    [videosWithFunnel, timeframe]
-  );
+  const isPublishedFiltered =
+    dateRange.preset !== 'all' && timeframe === 'monthly';
+
+  const timeframeVideos = useMemo(() => {
+    const base = filterVideosByTimeframe(videosWithFunnel, timeframe);
+    if (!isPublishedFiltered) return base;
+    return base.filter(
+      (v) => v.publishDate >= dateRange.from && v.publishDate <= dateRange.to
+    );
+  }, [videosWithFunnel, timeframe, isPublishedFiltered, dateRange.from, dateRange.to]);
 
   const enrichedAll = useMemo(() => enrichVideos(timeframeVideos), [timeframeVideos]);
   const enrichedFull = useMemo(
@@ -494,14 +500,9 @@ export function App() {
 
   const currentNav = NAV_ITEMS.find((n) => n.id === activeSection) ?? NAV_ITEMS[0];
 
-  const isCustomVideoSlice =
-    dateRange.preset === 'last_month' ||
-    dateRange.preset === 'last_30' ||
-    (dateRange.preset === 'custom' && !(dateRange.from === dateRange.to && dateRange.to === maxDate));
-
   const periodLabel = payload
     ? `${formatShortDate(dateRange.from)} – ${formatShortDate(dateRange.to)} 2026${
-        isCustomVideoSlice ? ' (GMV & pacing sesuai rentang; rincian video tetap 38 hari)' : ''
+        isPublishedFiltered ? ' (video berdasarkan tanggal upload di rentang ini)' : ''
       }`
     : 'Memuat periode';
 
