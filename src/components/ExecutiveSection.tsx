@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Pencil, Check, X } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -27,7 +28,12 @@ interface ExecutiveSectionProps {
   timeframe: TimeframeFilter;
   dailyPacing?: DailyPacingPoint[];
   periodLabel?: string;
+  monthlyTargets?: Record<string, number>;
+  activeMonthKey?: string;
+  onSaveMonthlyTarget?: (ym: string, amount: number) => void;
 }
+
+const DEFAULT_MONTHLY_TARGET = 300_000_000;
 
 type PacingView = 'nov' | 'dec' | 'all';
 
@@ -36,7 +42,10 @@ const MONTH_NAMES_ID: Record<string, string> = {
   '2026-12': 'Desember 2026 (MTD)',
 };
 
-function buildMonthlyStats(pacing: DailyPacingPoint[]) {
+function buildMonthlyStats(
+  pacing: DailyPacingPoint[],
+  monthlyTargets: Record<string, number> = {}
+) {
   const byMonth = new Map<string, DailyPacingPoint[]>();
   for (const pt of pacing) {
     const ym = pt.date.slice(0, 7);
@@ -50,7 +59,8 @@ function buildMonthlyStats(pacing: DailyPacingPoint[]) {
     const orders = pts.reduce((a, p) => a + p.orders, 0);
     const [year, month] = ym.split('-').map(Number);
     const daysInMonth = year && month ? new Date(year, month, 0).getDate() : 30;
-    const expectedToDate = (300_000_000 / daysInMonth) * pts.length;
+    const target = monthlyTargets[ym] ?? DEFAULT_MONTHLY_TARGET;
+    const expectedToDate = (target / daysInMonth) * pts.length;
     return {
       ym,
       label: MONTH_NAMES_ID[ym] ?? ym,
@@ -59,21 +69,27 @@ function buildMonthlyStats(pacing: DailyPacingPoint[]) {
       firstDay: pts[0]?.day ?? '',
       lastDay: pts[pts.length - 1]?.day ?? '',
       gmv,
+      target,
       views,
       orders,
       avgDailyGmv: pts.length > 0 ? gmv / pts.length : 0,
-      achievementPct: (gmv / 300_000_000) * 100,
+      achievementPct: target > 0 ? (gmv / target) * 100 : 0,
       pacingPct: expectedToDate > 0 ? (gmv / expectedToDate) * 100 : 0,
     };
   });
 }
 
-function buildMonthPacing(pacing: DailyPacingPoint[], ym: string): DailyPacingPoint[] {
+function buildMonthPacing(
+  pacing: DailyPacingPoint[],
+  ym: string,
+  monthlyTargets: Record<string, number> = {}
+): DailyPacingPoint[] {
   const pts = pacing.filter((p) => p.date.startsWith(ym));
   if (pts.length === 0) return [];
   const [year, month] = ym.split('-').map(Number);
   const daysInMonth = year && month ? new Date(year, month, 0).getDate() : 30;
-  const dailyTarget = 300_000_000 / daysInMonth;
+  const target = monthlyTargets[ym] ?? DEFAULT_MONTHLY_TARGET;
+  const dailyTarget = target / daysInMonth;
   let cum = 0;
   return pts.map((p, i) => {
     cum += p.dailyGmv;
@@ -91,22 +107,57 @@ export const ExecutiveSection: React.FC<ExecutiveSectionProps> = ({
   timeframe,
   dailyPacing,
   periodLabel,
+  monthlyTargets = {},
+  activeMonthKey = '2026-12',
+  onSaveMonthlyTarget,
 }) => {
   const [pacingView, setPacingView] = useState<PacingView>('dec');
+  const [editingTarget, setEditingTarget] = useState(false);
+  const [editMonth, setEditMonth] = useState(activeMonthKey);
+  const [targetInput, setTargetInput] = useState(
+    String(monthlyTargets[activeMonthKey] ?? DEFAULT_MONTHLY_TARGET)
+  );
+
+  const availableMonths = useMemo(() => {
+    const set = new Set<string>([activeMonthKey, '2026-11', '2026-12']);
+    for (const pt of dailyPacing ?? []) {
+      set.add(pt.date.slice(0, 7));
+    }
+    return [...set].sort();
+  }, [dailyPacing, activeMonthKey]);
+
   const rawPacing =
     dailyPacing && dailyPacing.length > 0 ? dailyPacing : buildDailyPacingSeries(videos);
   const monthlyStats = useMemo(
-    () => (dailyPacing && dailyPacing.length > 0 ? buildMonthlyStats(dailyPacing) : []),
-    [dailyPacing]
+    () =>
+      dailyPacing && dailyPacing.length > 0
+        ? buildMonthlyStats(dailyPacing, monthlyTargets)
+        : [],
+    [dailyPacing, monthlyTargets]
   );
   const hasMultipleMonths = monthlyStats.length > 1;
   const pacingData = useMemo(() => {
     if (!hasMultipleMonths || !dailyPacing) return rawPacing;
-    if (pacingView === 'nov') return buildMonthPacing(dailyPacing, '2026-11');
-    if (pacingView === 'dec') return buildMonthPacing(dailyPacing, '2026-12');
+    if (pacingView === 'nov') return buildMonthPacing(dailyPacing, '2026-11', monthlyTargets);
+    if (pacingView === 'dec') return buildMonthPacing(dailyPacing, '2026-12', monthlyTargets);
     return rawPacing;
-  }, [hasMultipleMonths, dailyPacing, rawPacing, pacingView]);
+  }, [hasMultipleMonths, dailyPacing, rawPacing, pacingView, monthlyTargets]);
   const progressClamped = Math.min(100, Math.max(0, summary.achievementPct));
+
+  const openTargetEditor = () => {
+    setEditMonth(activeMonthKey);
+    setTargetInput(String(monthlyTargets[activeMonthKey] ?? DEFAULT_MONTHLY_TARGET));
+    setEditingTarget(true);
+  };
+
+  const handleSaveTargetSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const numeric = Number(targetInput.replace(/[^\d]/g, ''));
+    if (numeric >= 1_000_000 && onSaveMonthlyTarget) {
+      onSaveMonthlyTarget(editMonth, numeric);
+      setEditingTarget(false);
+    }
+  };
 
   return (
     <section aria-labelledby="exec-heading" className="space-y-4">
@@ -119,10 +170,99 @@ export const ExecutiveSection: React.FC<ExecutiveSectionProps> = ({
             Direct attribution TikTok Shop Open API untuk video resmi @scentplus (tanpa Affiliate dan LIVE)
           </p>
         </div>
-        <div className="text-xs text-zinc-500 tabular-nums-mono">
-          Target periode: <span className="font-semibold text-zinc-900">{formatIdr(summary.gmvTarget)}</span>
+        <div className="flex items-center gap-2 text-xs text-zinc-500 tabular-nums-mono">
+          <span>
+            Target periode:{' '}
+            <span className="font-semibold text-zinc-900">{formatIdr(summary.gmvTarget)}</span>
+          </span>
+          {onSaveMonthlyTarget && (
+            <button
+              type="button"
+              onClick={openTargetEditor}
+              className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50"
+            >
+              <Pencil className="h-3 w-3" /> Atur Target
+            </button>
+          )}
         </div>
       </div>
+
+      {editingTarget && (
+        <form
+          onSubmit={handleSaveTargetSubmit}
+          className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-xs"
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <label className="block text-[11px] font-medium text-zinc-600 mb-1">
+                  Bulan Target
+                </label>
+                <select
+                  value={editMonth}
+                  onChange={(e) => {
+                    const ym = e.target.value;
+                    setEditMonth(ym);
+                    setTargetInput(String(monthlyTargets[ym] ?? DEFAULT_MONTHLY_TARGET));
+                  }}
+                  className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 focus:border-emerald-500 focus:outline-none"
+                >
+                  {availableMonths.map((ym) => (
+                    <option key={ym} value={ym}>
+                      {MONTH_NAMES_ID[ym] ?? ym}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-zinc-600 mb-1">
+                  Nominal Target GMV Bulanan (Rp)
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={targetInput}
+                  onChange={(e) => setTargetInput(e.target.value.replace(/[^\d]/g, ''))}
+                  placeholder="300000000"
+                  className="w-48 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold tabular-nums-mono text-zinc-900 focus:border-emerald-500 focus:outline-none"
+                />
+                <span className="ml-2 text-[11px] text-emerald-800 font-medium tabular-nums-mono">
+                  {formatIdr(Number(targetInput || 0))}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="hidden md:flex items-center gap-1">
+                {[250_000_000, 300_000_000, 400_000_000, 500_000_000].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setTargetInput(String(preset))}
+                    className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-[11px] text-zinc-600 hover:bg-zinc-50"
+                  >
+                    {preset / 1_000_000} jt
+                  </button>
+                ))}
+              </div>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+              >
+                <Check className="h-3.5 w-3.5" /> Simpan
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditingTarget(false)}
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-600 hover:bg-zinc-50"
+              >
+                <X className="h-3.5 w-3.5" /> Batal
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
 
       {/* Modern High-Contrast Studio Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">

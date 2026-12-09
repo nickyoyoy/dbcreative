@@ -78,6 +78,17 @@ type TagOverride = Pick<
 
 const STORAGE_KEY = 'scentplus_video_tags_v1';
 const FUNNEL_STORAGE_KEY = 'scentplus_funnel_tags_v1';
+const MONTHLY_TARGETS_KEY = 'scentplus_monthly_targets_v1';
+const DEFAULT_MONTHLY_TARGET = 300_000_000;
+
+function loadMonthlyTargets(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(MONTHLY_TARGETS_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
 
 // Koreksi tahap funnel disimpan lokal supaya tetap ada walau kolom NocoDB belum dibuat.
 function loadFunnelOverrides(): Record<string, string> {
@@ -171,6 +182,7 @@ export function App() {
   const [payload, setPayload] = useState<RealDatasetPayload | null>(null);
   const [videos, setVideos] = useState<VideoRecord[]>([]);
   const [funnelOverrides, setFunnelOverrides] = useState<Record<string, string>>(loadFunnelOverrides);
+  const [monthlyTargets, setMonthlyTargets] = useState<Record<string, number>>(loadMonthlyTargets);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [dbMode, setDbMode] = useState<'nocodb' | 'local'>('nocodb');
@@ -292,22 +304,29 @@ export function App() {
     return 'monthly';
   }, [dateRange, maxDate]);
 
+  const getTargetForMonth = (ym: string) => monthlyTargets[ym] ?? DEFAULT_MONTHLY_TARGET;
+
   const filteredPacing: DailyPacingPoint[] = useMemo(() => {
     const pts = (payload?.dailyPacing ?? []).filter(
       (p) => p.date >= dateRange.from && p.date <= dateRange.to
     );
     if (pts.length === 0) return [];
-    const dailyTarget = 300_000_000 / 30;
     let cum = 0;
-    return pts.map((p, idx) => {
+    let cumTarget = 0;
+    return pts.map((p) => {
+      const ym = p.date.slice(0, 7);
+      const [year, month] = ym.split('-').map(Number);
+      const daysInMonth = year && month ? new Date(year, month, 0).getDate() : 30;
+      const monthTarget = monthlyTargets[ym] ?? DEFAULT_MONTHLY_TARGET;
       cum += p.dailyGmv;
+      cumTarget += monthTarget / daysInMonth;
       return {
         ...p,
         cumulativeGmv: cum,
-        targetPacing: Math.round(dailyTarget * (idx + 1)),
+        targetPacing: Math.round(cumTarget),
       };
     });
-  }, [payload?.dailyPacing, dateRange.from, dateRange.to]);
+  }, [payload?.dailyPacing, dateRange.from, dateRange.to, monthlyTargets]);
 
   const isPublishedFiltered =
     dateRange.preset !== 'all' && timeframe === 'monthly';
@@ -363,12 +382,42 @@ export function App() {
   }, [payload, dateRange, maxDate, filteredPacing, timeframe, videosWithFunnel]);
 
   const rangeDaysCount = Math.max(1, filteredPacing.length);
+  const activeMonthKey = dateRange.to.slice(0, 7);
   const rangeTarget = useMemo(() => {
-    if (dateRange.preset === 'this_month' || dateRange.preset === 'last_month' || dateRange.preset === 'all' || dateRange.preset === 'last_30') {
-      return 300_000_000;
+    if (dateRange.preset === 'this_month' || dateRange.preset === 'last_month') {
+      return monthlyTargets[dateRange.from.slice(0, 7)] ?? DEFAULT_MONTHLY_TARGET;
     }
-    return Math.round((300_000_000 / 30) * rangeDaysCount);
-  }, [dateRange.preset, rangeDaysCount]);
+    if (dateRange.preset === 'all') {
+      const months = [...new Set(filteredPacing.map((p) => p.date.slice(0, 7)))];
+      if (months.length > 0) {
+        return months.reduce(
+          (sum, ym) => sum + (monthlyTargets[ym] ?? DEFAULT_MONTHLY_TARGET),
+          0
+        );
+      }
+      return monthlyTargets[activeMonthKey] ?? DEFAULT_MONTHLY_TARGET;
+    }
+    if (dateRange.preset === 'last_30') {
+      return monthlyTargets[activeMonthKey] ?? DEFAULT_MONTHLY_TARGET;
+    }
+    const [year, month] = activeMonthKey.split('-').map(Number);
+    const daysInMonth = year && month ? new Date(year, month, 0).getDate() : 30;
+    const monthTarget = monthlyTargets[activeMonthKey] ?? DEFAULT_MONTHLY_TARGET;
+    return Math.round((monthTarget / daysInMonth) * rangeDaysCount);
+  }, [dateRange.preset, dateRange.from, activeMonthKey, rangeDaysCount, filteredPacing, monthlyTargets]);
+
+  const handleSaveMonthlyTarget = (ym: string, amount: number) => {
+    const safeAmount = Math.max(1_000_000, Math.round(amount));
+    const next = { ...monthlyTargets, [ym]: safeAmount };
+    setMonthlyTargets(next);
+    try {
+      localStorage.setItem(MONTHLY_TARGETS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage quota errors
+    }
+    setSyncNotice(`Target ${ym} diperbarui ke Rp${safeAmount.toLocaleString('id-ID')}`);
+    setTimeout(() => setSyncNotice(null), 2600);
+  };
 
   const summary = useMemo(
     () => computeExecutiveSummary(enrichedAll, timeframe, exactTotals, rangeTarget),
@@ -747,6 +796,9 @@ export function App() {
                 timeframe={timeframe}
                 dailyPacing={filteredPacing}
                 periodLabel={dateRange.label}
+                monthlyTargets={monthlyTargets}
+                activeMonthKey={activeMonthKey}
+                onSaveMonthlyTarget={handleSaveMonthlyTarget}
               />
 
               <AiInsightSection
