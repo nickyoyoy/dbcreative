@@ -11,6 +11,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Radar,
   ShieldCheck,
   Sparkles,
   Target,
@@ -58,6 +59,7 @@ import { FunnelPerformanceSection } from './components/FunnelPerformanceSection'
 import { StatusDataSection } from './components/StatusDataSection';
 import { DateRangePicker, DateRangeValue, buildPresetRange } from './components/DateRangePicker';
 import { MarketReferenceSection } from './components/MarketReferenceSection';
+import { CompetitorRadarSection } from './components/CompetitorRadarSection';
 
 type StudioSection =
   | 'overview'
@@ -65,6 +67,7 @@ type StudioSection =
   | 'funnel'
   | 'pillars'
   | 'market'
+  | 'radar'
   | 'intelligence'
   | 'status';
 
@@ -142,6 +145,13 @@ const NAV_ITEMS: {
     group: 'Intelligence',
     subtitle: 'Kompetitor, influencer & referensi brief',
     icon: Globe,
+  },
+  {
+    id: 'radar',
+    label: 'Radar Kompetitor',
+    group: 'Intelligence',
+    subtitle: 'Deteksi video viral & anomali 30 hari (treg.to)',
+    icon: Radar,
   },
   {
     id: 'status',
@@ -776,6 +786,8 @@ export function App() {
             />
           ) : activeSection === 'market' ? (
             <MarketReferenceSection />
+          ) : activeSection === 'radar' ? (
+            <CompetitorRadarSection />
           ) : activeSection === 'pillars' ? (
             <>
               <PillarSection
