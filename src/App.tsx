@@ -5,7 +5,6 @@ import {
   BarChart3,
   Clock,
   Database,
-  FlaskConical,
   Film,
   Globe,
   Layers,
@@ -66,7 +65,6 @@ type StudioSection =
   | 'funnel'
   | 'pillars'
   | 'market'
-  | 'tes'
   | 'intelligence'
   | 'status';
 
@@ -146,13 +144,6 @@ const NAV_ITEMS: {
     icon: Globe,
   },
   {
-    id: 'tes',
-    label: 'Tes Creative',
-    group: 'Intelligence',
-    subtitle: 'Hipotesis, varian A/B & hasil',
-    icon: FlaskConical,
-  },
-  {
     id: 'status',
     label: 'Status Data',
     group: 'Sistem',
@@ -165,23 +156,6 @@ function formatShortDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
 }
-
-const PLANNED_SECTIONS: Partial<Record<StudioSection, { title: string; points: string[] }>> = {
-  market: {
-    title: 'Referensi Market belum dibuat',
-    points: [
-      'Simpan video sumber dari kompetitor parfum, influencer, FMCG, fashion, dan musik.',
-      'Tautkan setiap referensi ke hook, bukti publik, dan ide adaptasi ke brief.',
-    ],
-  },
-  tes: {
-    title: 'Tes Creative belum dibuat',
-    points: [
-      'Simpan hipotesis, varian A/B, dan satu variabel uji per tes.',
-      'Catat SKU, PIC, tanggal, dan hasil sampai keputusan iterasi.',
-    ],
-  },
-};
 
 export function App() {
   const [payload, setPayload] = useState<RealDatasetPayload | null>(null);
@@ -802,17 +776,6 @@ export function App() {
             />
           ) : activeSection === 'market' ? (
             <MarketReferenceSection />
-          ) : activeSection === 'tes' ? (
-            <section className="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs max-w-2xl">
-              <h2 className="text-lg font-bold tracking-tight text-zinc-900">
-                {PLANNED_SECTIONS[activeSection]?.title}
-              </h2>
-              <ul className="mt-3 space-y-2 text-sm text-zinc-600 list-disc pl-5">
-                {PLANNED_SECTIONS[activeSection]?.points.map((point) => (
-                  <li key={point}>{point}</li>
-                ))}
-              </ul>
-            </section>
           ) : activeSection === 'pillars' ? (
             <>
               <PillarSection
