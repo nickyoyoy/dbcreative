@@ -126,6 +126,25 @@ export const PillarSection: React.FC<PillarSectionProps> = ({
               </tbody>
             </table>
           </div>
+
+          <div className="px-4 py-3 border-t border-zinc-100 bg-zinc-50/60 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-[11px] text-zinc-600">
+            <div className="flex items-start gap-2">
+              <ActionBadge priority="SCALE" />
+              <span>GMV/video ≥ 1,15× rata-rata & Sales Rate ≥ 80% — perbanyak produksi.</span>
+            </div>
+            <div className="flex items-start gap-2">
+              <ActionBadge priority="TEST" />
+              <span>Belum ada video (0) atau baru ≤ 2 video dengan sinyal bagus (≥ 0,65× rata-rata) — tes 3–5 video lagi.</span>
+            </div>
+            <div className="flex items-start gap-2">
+              <ActionBadge priority="OPTIMIZE" />
+              <span>Sudah jalan tapi belum tembus Scale — perbaiki hook, jembatan produk (CTR), atau offer (CVR).</span>
+            </div>
+            <div className="flex items-start gap-2">
+              <ActionBadge priority="STOP" />
+              <span>Sudah ≥ 2 video namun GMV/video &lt; 0,35× rata-rata — hentikan atau ganti angle.</span>
+            </div>
+          </div>
         </div>
 
         <div className="xl:col-span-4 bg-white border border-zinc-200 rounded-xl p-5 shadow-xs flex flex-col justify-between">
