@@ -625,10 +625,16 @@ export function App() {
 
   const currentNav = NAV_ITEMS.find((n) => n.id === activeSection) ?? NAV_ITEMS[0];
 
+  const periodScopeHint = isPublishedFiltered
+    ? ' (hanya video baru berdasarkan tanggal upload di rentang ini)'
+    : timeframe === 'daily'
+      ? ' (seluruh video aktif ditonton/terjual hari ini, termasuk video lama)'
+      : timeframe === 'weekly'
+        ? ' (seluruh video aktif 7 hari terakhir, termasuk video lama)'
+        : '';
+
   const periodLabel = payload
-    ? `${formatShortDate(dateRange.from)} – ${formatShortDate(dateRange.to)} 2026${
-        isPublishedFiltered ? ' (video berdasarkan tanggal upload di rentang ini)' : ''
-      }`
+    ? `${formatShortDate(dateRange.from)} – ${formatShortDate(dateRange.to)} 2026${periodScopeHint}`
     : 'Memuat periode';
 
   const renderSidebarNav = (isMobile = false) => (
