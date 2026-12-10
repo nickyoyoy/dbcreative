@@ -1,7 +1,7 @@
 export default async function handler(req, res) {
   const nocoUrl = (
     process.env.NOCODB_URL ||
-    'http://my-first-project-nocodb-084edc-103-253-245-232.sslip.io'
+    'http://nocodb-103-150-60-58.sslip.io'
   ).replace(/\/$/, '');
   const nocoToken = process.env.NOCODB_TOKEN || '';
 

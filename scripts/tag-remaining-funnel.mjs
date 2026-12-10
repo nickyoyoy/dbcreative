@@ -20,9 +20,9 @@ loadDotEnv();
 
 const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
 const NOCODB_URL =
-  process.env.NOCODB_URL || 'http://my-first-project-nocodb-084edc-103-253-245-232.sslip.io';
+  process.env.NOCODB_URL || 'http://nocodb-103-150-60-58.sslip.io';
 const NOCODB_TOKEN = process.env.NOCODB_TOKEN || '';
-const VIDEOS_TABLE_ID = 'mzq0zxoskr7u3i3';
+const VIDEOS_TABLE_ID = 'm2e0ilj2lz9t41d';
 
 const RUBRIC = fs.readFileSync('data/raw/funnel-review/rubrik-v1.1.md', 'utf8');
 const CACHE = path.resolve('scripts/.cache/funnel');

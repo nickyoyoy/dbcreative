@@ -15,14 +15,14 @@ import path from 'node:path';
 const SUPA_URL = process.env.PUSAT_SUPABASE_URL || 'https://pmulgfhxpqlsdkqhzhbh.supabase.co';
 const SUPA_KEY = process.env.PUSAT_SUPABASE_SERVICE_KEY || '';
 const NOCODB_URL =
-  process.env.NOCODB_URL || 'http://my-first-project-nocodb-084edc-103-253-245-232.sslip.io';
+  process.env.NOCODB_URL || 'http://nocodb-103-150-60-58.sslip.io';
 const NOCODB_TOKEN = process.env.NOCODB_TOKEN || '';
 
 const TABLES = {
-  videos: 'mzq0zxoskr7u3i3',
-  products: 'mourg861zjqj4f6',
-  pacing: 'm1ilq87ljfnz2c7',
-  summaries: 'mlki3henyvqbt7p',
+  videos: 'm2e0ilj2lz9t41d',
+  products: 'mflkon9vrtkq5z0',
+  pacing: 'm826pulu4t5u0oc',
+  summaries: 'mqd47yxz3atcr81',
 };
 
 const APPLY = process.argv.includes('--apply');
