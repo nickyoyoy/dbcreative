@@ -42,6 +42,13 @@ const MONTH_NAMES_ID: Record<string, string> = {
   '2026-12': 'Desember 2026 (MTD)',
 };
 
+function formatMonthLabel(ym: string): string {
+  if (MONTH_NAMES_ID[ym]) return MONTH_NAMES_ID[ym];
+  const [y, m] = ym.split('-').map(Number);
+  if (!y || !m) return ym;
+  return new Date(y, m - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+}
+
 function buildMonthlyStats(
   pacing: DailyPacingPoint[],
   monthlyTargets: Record<string, number> = {}
@@ -63,7 +70,7 @@ function buildMonthlyStats(
     const expectedToDate = (target / daysInMonth) * pts.length;
     return {
       ym,
-      label: MONTH_NAMES_ID[ym] ?? ym,
+      label: formatMonthLabel(ym),
       days: pts.length,
       daysInMonth,
       firstDay: pts[0]?.day ?? '',
@@ -209,7 +216,7 @@ export const ExecutiveSection: React.FC<ExecutiveSectionProps> = ({
                 >
                   {availableMonths.map((ym) => (
                     <option key={ym} value={ym}>
-                      {MONTH_NAMES_ID[ym] ?? ym}
+                      {formatMonthLabel(ym)}
                     </option>
                   ))}
                 </select>

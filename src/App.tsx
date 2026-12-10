@@ -572,7 +572,8 @@ export function App() {
     [enrichedAll, payload?.products, dateRange.preset, summary.gmvActual]
   );
   const hooks = useMemo(() => computeHookMetrics(enrichedAll), [enrichedAll]);
-  const rangeLabelText = `${dateRange.label} (${formatShortDate(dateRange.from)} – ${formatShortDate(dateRange.to)} 2026)`;
+  const rangeYear = dateRange.to.slice(0, 4) || '2026';
+  const rangeLabelText = `${dateRange.label} (${formatShortDate(dateRange.from)} – ${formatShortDate(dateRange.to)} ${rangeYear})`;
   const dailyInsight = useMemo(
     () => generateDailyAiInsight(enrichedAll, summary, pillars, products, hooks, timeframe, rangeLabelText),
     [enrichedAll, summary, pillars, products, hooks, timeframe, rangeLabelText]
@@ -698,7 +699,7 @@ export function App() {
           : '';
 
   const periodLabel = payload
-    ? `${formatShortDate(dateRange.from)} – ${formatShortDate(dateRange.to)} 2026${periodScopeHint}`
+    ? `${formatShortDate(dateRange.from)} – ${formatShortDate(dateRange.to)} ${rangeYear}${periodScopeHint}`
     : 'Memuat periode';
 
   const renderSidebarNav = (isMobile = false) => (
