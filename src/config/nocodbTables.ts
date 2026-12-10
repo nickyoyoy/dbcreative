@@ -1,7 +1,7 @@
 export const NOCODB_TABLES = {
-  videos: 'm2e0ilj2lz9t41d',
-  products: 'mflkon9vrtkq5z0',
-  pacing: 'm826pulu4t5u0oc',
-  summaries: 'mqd47yxz3atcr81',
-  marketReferences: 'm3dwlsss2c5xvgg',
+  videos: 'mzq0zxoskr7u3i3',
+  products: 'mourg861zjqj4f6',
+  pacing: 'm1ilq87ljfnz2c7',
+  summaries: 'mlki3henyvqbt7p',
+  marketReferences: 'mn812eldicl93k9',
 } as const;
