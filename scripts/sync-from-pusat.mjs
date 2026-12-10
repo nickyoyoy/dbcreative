@@ -255,12 +255,19 @@ async function main() {
   console.log('Totals Daily  :', totals.daily);
 
   // 2. Baca NocoDB & JSON cadangan untuk mempertahankan semua tag manual & cover
-  const [nocoVideos, nocoProducts, nocoPacing, nocoSummaries] = await Promise.all([
-    fetchNocoAll(TABLES.videos, 500),
-    fetchNocoAll(TABLES.products, 100),
-    fetchNocoAll(TABLES.pacing, 100),
-    fetchNocoAll(TABLES.summaries, 10),
-  ]);
+  let nocoAvailable = true;
+  let nocoVideos = [], nocoProducts = [], nocoPacing = [], nocoSummaries = [];
+  try {
+    [nocoVideos, nocoProducts, nocoPacing, nocoSummaries] = await Promise.all([
+      fetchNocoAll(TABLES.videos, 500),
+      fetchNocoAll(TABLES.products, 100),
+      fetchNocoAll(TABLES.pacing, 100),
+      fetchNocoAll(TABLES.summaries, 10),
+    ]);
+  } catch (err) {
+    nocoAvailable = false;
+    console.warn('Peringatan: NocoDB tidak dapat dijangkau, lanjut sync ke JSON cadangan:', err.message);
+  }
   const fallbackJson = JSON.parse(fs.readFileSync(DATASET_PATH, 'utf8'));
   const baseProducts = fallbackJson.products || [];
   const jsonById = new Map((fallbackJson.videos || []).map((v) => [String(v.id), v]));
@@ -422,19 +429,21 @@ async function main() {
     return;
   }
 
-  // 3. Tulis ke NocoDB (videos)
-  for (let i = 0; i < videoPatches.length; i += 50) {
-    await nocoApi(`/api/v2/tables/${TABLES.videos}/records`, {
-      method: 'PATCH',
-      body: JSON.stringify(videoPatches.slice(i, i + 50)),
-    });
-  }
-  for (let i = 0; i < videoInserts.length; i += 50) {
-    await nocoApi(`/api/v2/tables/${TABLES.videos}/records`, {
-      method: 'POST',
-      body: JSON.stringify(videoInserts.slice(i, i + 50)),
-    });
-  }
+  // 3-5. Tulis ke NocoDB bila tersedia
+  if (nocoAvailable) {
+    try {
+      for (let i = 0; i < videoPatches.length; i += 50) {
+        await nocoApi(`/api/v2/tables/${TABLES.videos}/records`, {
+          method: 'PATCH',
+          body: JSON.stringify(videoPatches.slice(i, i + 50)),
+        });
+      }
+      for (let i = 0; i < videoInserts.length; i += 50) {
+        await nocoApi(`/api/v2/tables/${TABLES.videos}/records`, {
+          method: 'POST',
+          body: JSON.stringify(videoInserts.slice(i, i + 50)),
+        });
+      }
 
   // 4. Upsert daily_pacing
   const pacingByDate = new Map(nocoPacing.map((p) => [String(p.date), p]));
@@ -541,6 +550,10 @@ async function main() {
       method: 'POST',
       body: JSON.stringify(prodInserts),
     });
+  }
+    } catch (err) {
+      console.warn('Peringatan: Gagal menulis ke NocoDB, JSON cadangan tetap diperbarui:', err.message);
+    }
   }
 
   // 6. Update JSON cadangan

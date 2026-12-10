@@ -179,9 +179,7 @@ async function main() {
 
   const jsonPath = path.resolve('public/data/scentplus-real-nov2026.json');
   const dataset = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
-  const targets = dataset.videos.filter(
-    (v) => !v.funnelTag || v.funnelReason === 'Fallback default AI'
-  );
+  const targets = dataset.videos.filter((v) => !v.funnelTag);
   console.log(`Found ${targets.length} videos without funnelTag.`);
   if (targets.length === 0) return;
 
@@ -219,33 +217,38 @@ async function main() {
   // Apply to NocoDB
   let nocoUpdated = 0;
   if (NOCODB_TOKEN) {
-    const nocoRes = await fetch(
-      `${NOCODB_URL}/api/v2/tables/${VIDEOS_TABLE_ID}/records?limit=500`,
-      { headers: { 'xc-token': NOCODB_TOKEN } }
-    );
-    if (nocoRes.ok) {
-      const nocoJson = await nocoRes.json();
-      const toPatch = [];
-      for (const row of nocoJson.list || []) {
-        const cls = results.get(String(row.video_id));
-        if (cls) {
-          toPatch.push({
-            Id: row.Id,
-            funnel_tag: cls.tag,
-            funnel_source: 'ai',
-            funnel_reason: cls.reason,
+    try {
+      const nocoRes = await fetch(
+        `${NOCODB_URL}/api/v2/tables/${VIDEOS_TABLE_ID}/records?limit=500`,
+        { headers: { 'xc-token': NOCODB_TOKEN }, signal: AbortSignal.timeout(10000) }
+      );
+      if (nocoRes.ok) {
+        const nocoJson = await nocoRes.json();
+        const toPatch = [];
+        for (const row of nocoJson.list || []) {
+          const cls = results.get(String(row.video_id));
+          if (cls) {
+            toPatch.push({
+              Id: row.Id,
+              funnel_tag: cls.tag,
+              funnel_source: 'ai',
+              funnel_reason: cls.reason,
+            });
+          }
+        }
+        for (let i = 0; i < toPatch.length; i += 50) {
+          const chunk = toPatch.slice(i, i + 50);
+          const pRes = await fetch(`${NOCODB_URL}/api/v2/tables/${VIDEOS_TABLE_ID}/records`, {
+            method: 'PATCH',
+            headers: { 'xc-token': NOCODB_TOKEN, 'Content-Type': 'application/json' },
+            body: JSON.stringify(chunk),
+            signal: AbortSignal.timeout(10000),
           });
+          if (pRes.ok) nocoUpdated += chunk.length;
         }
       }
-      for (let i = 0; i < toPatch.length; i += 50) {
-        const chunk = toPatch.slice(i, i + 50);
-        const pRes = await fetch(`${NOCODB_URL}/api/v2/tables/${VIDEOS_TABLE_ID}/records`, {
-          method: 'PATCH',
-          headers: { 'xc-token': NOCODB_TOKEN, 'Content-Type': 'application/json' },
-          body: JSON.stringify(chunk),
-        });
-        if (pRes.ok) nocoUpdated += chunk.length;
-      }
+    } catch (err) {
+      console.warn('Peringatan: NocoDB timeout/down saat simpan funnel tag:', err.message);
     }
   }
 

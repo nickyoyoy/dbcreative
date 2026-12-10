@@ -19,7 +19,9 @@ interface NocoListResponse<T> {
 }
 
 async function fetchAllRecords<T>(tableId: string, limit = 500): Promise<T[]> {
-  const res = await fetch(`/api/nocodb/api/v2/tables/${tableId}/records?limit=${limit}`);
+  const res = await fetch(`/api/nocodb/api/v2/tables/${tableId}/records?limit=${limit}`, {
+    signal: AbortSignal.timeout(5000),
+  });
   if (!res.ok) {
     throw new Error(`NocoDB error ${res.status}`);
   }

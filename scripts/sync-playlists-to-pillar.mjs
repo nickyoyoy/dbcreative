@@ -111,33 +111,38 @@ async function main() {
   // Update NocoDB if token is available
   let nocoUpdated = 0;
   if (NOCODB_TOKEN) {
-    const nocoRes = await fetch(
-      `${NOCODB_URL}/api/v2/tables/${VIDEOS_TABLE_ID}/records?limit=500`,
-      { headers: { 'xc-token': NOCODB_TOKEN } }
-    );
-    if (nocoRes.ok) {
-      const nocoJson = await nocoRes.json();
-      const toPatch = [];
-      for (const row of nocoJson.list || []) {
-        const targetPillar = videoToPillar.get(String(row.video_id)) || 'Belum ditag';
-        if (row.pillar !== targetPillar) {
-          toPatch.push({ Id: row.Id, pillar: targetPillar });
+    try {
+      const nocoRes = await fetch(
+        `${NOCODB_URL}/api/v2/tables/${VIDEOS_TABLE_ID}/records?limit=500`,
+        { headers: { 'xc-token': NOCODB_TOKEN }, signal: AbortSignal.timeout(10000) }
+      );
+      if (nocoRes.ok) {
+        const nocoJson = await nocoRes.json();
+        const toPatch = [];
+        for (const row of nocoJson.list || []) {
+          const targetPillar = videoToPillar.get(String(row.video_id)) || 'Belum ditag';
+          if (row.pillar !== targetPillar) {
+            toPatch.push({ Id: row.Id, pillar: targetPillar });
+          }
+        }
+        for (let i = 0; i < toPatch.length; i += 50) {
+          const chunk = toPatch.slice(i, i + 50);
+          const patchRes = await fetch(`${NOCODB_URL}/api/v2/tables/${VIDEOS_TABLE_ID}/records`, {
+            method: 'PATCH',
+            headers: { 'xc-token': NOCODB_TOKEN, 'Content-Type': 'application/json' },
+            body: JSON.stringify(chunk),
+            signal: AbortSignal.timeout(10000),
+          });
+          if (patchRes.ok) {
+            nocoUpdated += chunk.length;
+          } else {
+            const errTxt = await patchRes.text().catch(() => '');
+            console.error('NocoDB PATCH error:', patchRes.status, errTxt.slice(0, 200));
+          }
         }
       }
-      for (let i = 0; i < toPatch.length; i += 50) {
-        const chunk = toPatch.slice(i, i + 50);
-        const patchRes = await fetch(`${NOCODB_URL}/api/v2/tables/${VIDEOS_TABLE_ID}/records`, {
-          method: 'PATCH',
-          headers: { 'xc-token': NOCODB_TOKEN, 'Content-Type': 'application/json' },
-          body: JSON.stringify(chunk),
-        });
-        if (patchRes.ok) {
-          nocoUpdated += chunk.length;
-        } else {
-          const errTxt = await patchRes.text().catch(() => '');
-          console.error('NocoDB PATCH error:', patchRes.status, errTxt.slice(0, 200));
-        }
-      }
+    } catch (err) {
+      console.warn('Peringatan: NocoDB tidak dapat dijangkau saat sync playlist:', err.message);
     }
   }
 
