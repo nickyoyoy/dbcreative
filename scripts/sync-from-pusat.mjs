@@ -259,7 +259,7 @@ async function main() {
   let nocoVideos = [], nocoProducts = [], nocoPacing = [], nocoSummaries = [];
   try {
     [nocoVideos, nocoProducts, nocoPacing, nocoSummaries] = await Promise.all([
-      fetchNocoAll(TABLES.videos, 500),
+      fetchNocoAll(TABLES.videos, 1000),
       fetchNocoAll(TABLES.products, 100),
       fetchNocoAll(TABLES.pacing, 100),
       fetchNocoAll(TABLES.summaries, 10),
@@ -273,15 +273,18 @@ async function main() {
   const jsonById = new Map((fallbackJson.videos || []).map((v) => [String(v.id), v]));
   const nocoById = new Map(nocoVideos.map((r) => [String(r.video_id), r]));
 
-  // Pilih video yang diindeks: semua yang sudah ada di NocoDB + semua sales-generating + top views/rilisan terbaru (maks 300)
+  // Pilih video yang diindeks: semua yang sudah ada di NocoDB + semua sales-generating + semua rilisan 30 hari terakhir (atau Dec+) + top views (maks 600)
+  const recentCutoff = addDays(periodEnd, -30);
   const indexedSet = new Set();
   for (const r of nocoVideos) indexedSet.add(String(r.video_id));
   for (const v of allVideos) {
-    if (v.gmv > 0 || v.paidOrders > 0) indexedSet.add(v.id);
+    if (v.gmv > 0 || v.paidOrders > 0 || v.publishDate >= recentCutoff) {
+      indexedSet.add(v.id);
+    }
   }
   const byViews = [...allVideos].sort((a, b) => b.views - a.views);
   for (const v of byViews) {
-    if (indexedSet.size >= 300) break;
+    if (indexedSet.size >= 600) break;
     indexedSet.add(v.id);
   }
 

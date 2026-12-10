@@ -40,7 +40,7 @@ function safeJson<T>(raw: string | null | undefined): T | null {
 
 export async function fetchDatasetFromNocoDB(): Promise<RealDatasetPayload> {
   const [rawVideos, rawProducts, rawPacing, rawSummaries] = await Promise.all([
-    fetchAllRecords<Record<string, unknown>>(NOCODB_TABLES.videos, 500),
+    fetchAllRecords<Record<string, unknown>>(NOCODB_TABLES.videos, 1000),
     fetchAllRecords<Record<string, unknown>>(NOCODB_TABLES.products, 100),
     fetchAllRecords<Record<string, unknown>>(NOCODB_TABLES.pacing, 100),
     fetchAllRecords<Record<string, unknown>>(NOCODB_TABLES.summaries, 10),

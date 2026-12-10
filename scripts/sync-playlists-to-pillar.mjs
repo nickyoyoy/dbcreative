@@ -113,7 +113,7 @@ async function main() {
   if (NOCODB_TOKEN) {
     try {
       const nocoRes = await fetch(
-        `${NOCODB_URL}/api/v2/tables/${VIDEOS_TABLE_ID}/records?limit=500`,
+        `${NOCODB_URL}/api/v2/tables/${VIDEOS_TABLE_ID}/records?limit=1000`,
         { headers: { 'xc-token': NOCODB_TOKEN }, signal: AbortSignal.timeout(10000) }
       );
       if (nocoRes.ok) {
