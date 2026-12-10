@@ -71,6 +71,11 @@ function downloadAudioAsync(videoId) {
       resolve('');
     }, 25000);
 
+    proc.on('error', () => {
+      clearTimeout(timer);
+      resolve('');
+    });
+
     proc.on('close', () => {
       clearTimeout(timer);
       const got = fs
@@ -115,11 +120,18 @@ async function transcribeAudio(videoId, audioPath) {
   return '';
 }
 
-async function classifyWithGroq(video, transcript) {
+async function classifyWithGroq(video, transcript, manualExamplesText = '') {
   const prompt = [
     'Klasifikasikan video TikTok @scentplus ini ke salah satu tahap: TOFU, MOFU, atau BOFU berdasarkan rubrik berikut.',
     '',
     RUBRIC,
+    ...(manualExamplesText
+      ? [
+          '',
+          'CONTOH KOREKSI RESMI TIM (PRIORITASKAN POLA KEPUTUSAN INI):',
+          manualExamplesText,
+        ]
+      : []),
     '',
     'DATA VIDEO:',
     `- Caption/Title: ${video.title || ''}`,
@@ -174,6 +186,36 @@ async function classifyWithGroq(video, transcript) {
   return { tag: 'TOFU', reason: 'Fallback default AI' };
 }
 
+function buildManualExamplesText(nocoRows, jsonVideos) {
+  const byId = new Map();
+  for (const v of jsonVideos) {
+    if (v.funnelSource === 'manual' && ['TOFU', 'MOFU', 'BOFU'].includes(v.funnelTag)) {
+      byId.set(String(v.id), {
+        title: String(v.title || '').replace(/\s+/g, ' ').slice(0, 110),
+        product: String(v.productName || ''),
+        tag: v.funnelTag,
+      });
+    }
+  }
+  for (const r of nocoRows) {
+    if (r.funnel_source === 'manual' && ['TOFU', 'MOFU', 'BOFU'].includes(r.funnel_tag)) {
+      byId.set(String(r.video_id), {
+        title: String(r.title || '').replace(/\s+/g, ' ').slice(0, 110),
+        product: String(r.product_name || ''),
+        tag: r.funnel_tag,
+      });
+    }
+  }
+  const picked = [];
+  for (const stage of ['TOFU', 'MOFU', 'BOFU']) {
+    const matches = [...byId.values()].filter((x) => x.tag === stage).slice(0, 5);
+    picked.push(...matches);
+  }
+  return picked
+    .map((ex, idx) => `${idx + 1}. [${ex.tag}] Caption: "${ex.title}" | Produk: ${ex.product || '-'}`)
+    .join('\n');
+}
+
 async function main() {
   if (!GROQ_API_KEY) throw new Error('GROQ_API_KEY wajib ada di .env');
 
@@ -182,6 +224,25 @@ async function main() {
   const targets = dataset.videos.filter((v) => !v.funnelTag);
   console.log(`Found ${targets.length} videos without funnelTag.`);
   if (targets.length === 0) return;
+
+  let nocoRows = [];
+  if (NOCODB_TOKEN) {
+    try {
+      const nocoRes = await fetch(
+        `${NOCODB_URL}/api/v2/tables/${VIDEOS_TABLE_ID}/records?limit=1000`,
+        { headers: { 'xc-token': NOCODB_TOKEN }, signal: AbortSignal.timeout(10000) }
+      );
+      if (nocoRes.ok) {
+        const nocoJson = await nocoRes.json();
+        nocoRows = nocoJson.list || [];
+      }
+    } catch (err) {
+      console.warn('Peringatan: gagal ambil contoh koreksi manual dari NocoDB:', err.message);
+    }
+  }
+
+  const manualExamplesText = buildManualExamplesText(nocoRows, dataset.videos);
+  console.log(`Loaded manual few-shot examples: ${manualExamplesText ? manualExamplesText.split('\n').length : 0}`);
 
   const results = new Map();
   const CONCURRENCY = 4;
@@ -193,7 +254,7 @@ async function main() {
       batch.map(async (v) => {
         const audio = await downloadAudioAsync(v.id);
         const transcript = await transcribeAudio(v.id, audio);
-        const cls = await classifyWithGroq(v, transcript);
+        const cls = await classifyWithGroq(v, transcript, manualExamplesText);
         results.set(v.id, cls);
         done++;
         if (done % 10 === 0 || done === targets.length) {
@@ -216,36 +277,29 @@ async function main() {
 
   // Apply to NocoDB
   let nocoUpdated = 0;
-  if (NOCODB_TOKEN) {
+  if (NOCODB_TOKEN && nocoRows.length > 0) {
     try {
-      const nocoRes = await fetch(
-        `${NOCODB_URL}/api/v2/tables/${VIDEOS_TABLE_ID}/records?limit=1000`,
-        { headers: { 'xc-token': NOCODB_TOKEN }, signal: AbortSignal.timeout(10000) }
-      );
-      if (nocoRes.ok) {
-        const nocoJson = await nocoRes.json();
-        const toPatch = [];
-        for (const row of nocoJson.list || []) {
-          const cls = results.get(String(row.video_id));
-          if (cls) {
-            toPatch.push({
-              Id: row.Id,
-              funnel_tag: cls.tag,
-              funnel_source: 'ai',
-              funnel_reason: cls.reason,
-            });
-          }
-        }
-        for (let i = 0; i < toPatch.length; i += 50) {
-          const chunk = toPatch.slice(i, i + 50);
-          const pRes = await fetch(`${NOCODB_URL}/api/v2/tables/${VIDEOS_TABLE_ID}/records`, {
-            method: 'PATCH',
-            headers: { 'xc-token': NOCODB_TOKEN, 'Content-Type': 'application/json' },
-            body: JSON.stringify(chunk),
-            signal: AbortSignal.timeout(10000),
+      const toPatch = [];
+      for (const row of nocoRows) {
+        const cls = results.get(String(row.video_id));
+        if (cls && row.funnel_source !== 'manual') {
+          toPatch.push({
+            Id: row.Id,
+            funnel_tag: cls.tag,
+            funnel_source: 'ai',
+            funnel_reason: cls.reason,
           });
-          if (pRes.ok) nocoUpdated += chunk.length;
         }
+      }
+      for (let i = 0; i < toPatch.length; i += 50) {
+        const chunk = toPatch.slice(i, i + 50);
+        const pRes = await fetch(`${NOCODB_URL}/api/v2/tables/${VIDEOS_TABLE_ID}/records`, {
+          method: 'PATCH',
+          headers: { 'xc-token': NOCODB_TOKEN, 'Content-Type': 'application/json' },
+          body: JSON.stringify(chunk),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (pRes.ok) nocoUpdated += chunk.length;
       }
     } catch (err) {
       console.warn('Peringatan: NocoDB timeout/down saat simpan funnel tag:', err.message);

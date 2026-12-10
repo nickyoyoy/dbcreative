@@ -43,6 +43,18 @@ jobs:
             echo "TREG_TOKEN tidak diset, lewati tarik cover, sync playlist & radar."
           fi
 
+      - name: Auto-tag funnel AI untuk video baru (belajar dari koreksi manual tim)
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          NOCODB_URL: ${{ secrets.NOCODB_URL }}
+          NOCODB_TOKEN: ${{ secrets.NOCODB_TOKEN }}
+        run: |
+          if [ -n "$GROQ_API_KEY" ]; then
+            node scripts/tag-remaining-funnel.mjs
+          else
+            echo "GROQ_API_KEY tidak diset, lewati AI funnel tagging."
+          fi
+
       - name: Commit & push pembaruan dataset dan cover
         run: |
           git config user.name "Bob Antigravity Bot"
