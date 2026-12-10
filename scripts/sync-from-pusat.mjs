@@ -135,6 +135,7 @@ async function main() {
   // 1. Agregasi per video (monthly, weekly, daily) & per hari (dailyPacing)
   const dailyMap = new Map();
   const videoMap = new Map();
+  const perDayByVideo = new Map();
   const activeDates = { monthly: new Set(), weekly: new Set(), daily: new Set() };
   const salesDates = { monthly: new Set(), weekly: new Set(), daily: new Set() };
 
@@ -182,6 +183,24 @@ async function main() {
     v.paidOrders += orders;
     v.unitsSold += units;
     v.gmv += gmv;
+
+    if (views > 0 || clicks > 0 || orders > 0 || units > 0 || gmv > 0) {
+      let dayRec = perDayByVideo.get(vid);
+      if (!dayRec) {
+        dayRec = {};
+        perDayByVideo.set(vid, dayRec);
+      }
+      const prev = dayRec[r.date];
+      if (prev) {
+        prev[0] += views;
+        prev[1] += clicks;
+        prev[2] += orders;
+        prev[3] += units;
+        prev[4] += gmv;
+      } else {
+        dayRec[r.date] = [views, clicks, orders, units, gmv];
+      }
+    }
 
     if (views > 0 || gmv > 0) activeDates.monthly.add(vid);
     if (gmv > 0 && orders > 0) salesDates.monthly.add(vid);
@@ -574,7 +593,15 @@ async function main() {
     videos: nextJsonVideos,
   };
   fs.writeFileSync(DATASET_PATH, JSON.stringify(updatedJson, null, 2), 'utf8');
-  console.log(`Selesai! NocoDB & ${DATASET_PATH} diperbarui sampai ${periodEnd}.`);
+
+  const compactDaily = {};
+  for (const vid of indexedSet) {
+    const rec = perDayByVideo.get(vid);
+    if (rec) compactDaily[vid] = rec;
+  }
+  const dailyOutPath = path.resolve('public/data/video-daily.json');
+  fs.writeFileSync(dailyOutPath, JSON.stringify(compactDaily), 'utf8');
+  console.log(`Selesai! NocoDB, ${DATASET_PATH}, & ${dailyOutPath} diperbarui sampai ${periodEnd}.`);
 }
 
 main().catch((e) => {

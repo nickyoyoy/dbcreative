@@ -84,6 +84,8 @@ const MONTHLY_TARGETS_KEY = 'scentplus_monthly_targets_v1';
 const DATE_RANGE_STORAGE_KEY = 'scentplus_date_range_v1';
 const DEFAULT_MONTHLY_TARGET = 300_000_000;
 
+type VideoDailyMap = Record<string, Record<string, [number, number, number, number, number]>>;
+
 function loadSavedDateRange(): DateRangeValue {
   try {
     const raw = localStorage.getItem(DATE_RANGE_STORAGE_KEY);
@@ -210,6 +212,7 @@ function formatShortDate(iso: string): string {
 export function App() {
   const [payload, setPayload] = useState<RealDatasetPayload | null>(null);
   const [videos, setVideos] = useState<VideoRecord[]>([]);
+  const [videoDailyMap, setVideoDailyMap] = useState<VideoDailyMap | null>(null);
   const [funnelOverrides, setFunnelOverrides] = useState<Record<string, string>>(loadFunnelOverrides);
   const [monthlyTargets, setMonthlyTargets] = useState<Record<string, number>>(loadMonthlyTargets);
   const [loading, setLoading] = useState<boolean>(true);
@@ -245,6 +248,19 @@ export function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/data/video-daily.json')
+      .then((res) => (res.ok ? (res.json() as Promise<VideoDailyMap>) : null))
+      .then((m) => {
+        if (!cancelled && m) setVideoDailyMap(m);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -371,15 +387,61 @@ export function App() {
   }, [payload?.dailyPacing, dateRange.from, dateRange.to, monthlyTargets]);
 
   const isPublishedFiltered =
-    dateRange.preset !== 'all' && timeframe === 'monthly';
+    !videoDailyMap && dateRange.preset !== 'all' && timeframe === 'monthly';
 
   const timeframeVideos = useMemo(() => {
+    if (dateRange.preset === 'all') {
+      return filterVideosByTimeframe(videosWithFunnel, 'monthly');
+    }
+    if (videoDailyMap) {
+      return videosWithFunnel
+        .filter((v) => v.source === 'official_video')
+        .map((v) => {
+          const days = videoDailyMap[v.id];
+          let views = 0;
+          let productClicks = 0;
+          let paidOrders = 0;
+          let unitsSold = 0;
+          let gmv = 0;
+          if (days) {
+            for (const [d, arr] of Object.entries(days)) {
+              if (d >= dateRange.from && d <= dateRange.to) {
+                views += arr[0] || 0;
+                productClicks += arr[1] || 0;
+                paidOrders += arr[2] || 0;
+                unitsSold += arr[3] || 0;
+                gmv += arr[4] || 0;
+              }
+            }
+          }
+          const publishedInRange =
+            v.publishDate >= dateRange.from && v.publishDate <= dateRange.to;
+          if (views === 0 && gmv === 0 && !publishedInRange) return null;
+          return {
+            ...v,
+            views,
+            productClicks,
+            paidOrders,
+            unitsSold,
+            gmv,
+          };
+        })
+        .filter((v): v is VideoRecord => v !== null);
+    }
     const base = filterVideosByTimeframe(videosWithFunnel, timeframe);
     if (!isPublishedFiltered) return base;
     return base.filter(
       (v) => v.publishDate >= dateRange.from && v.publishDate <= dateRange.to
     );
-  }, [videosWithFunnel, timeframe, isPublishedFiltered, dateRange.from, dateRange.to]);
+  }, [
+    videosWithFunnel,
+    videoDailyMap,
+    timeframe,
+    isPublishedFiltered,
+    dateRange.preset,
+    dateRange.from,
+    dateRange.to,
+  ]);
 
   const enrichedAll = useMemo(() => enrichVideos(timeframeVideos), [timeframeVideos]);
   const enrichedFull = useMemo(
@@ -625,13 +687,15 @@ export function App() {
 
   const currentNav = NAV_ITEMS.find((n) => n.id === activeSection) ?? NAV_ITEMS[0];
 
-  const periodScopeHint = isPublishedFiltered
-    ? ' (hanya video baru berdasarkan tanggal upload di rentang ini)'
-    : timeframe === 'daily'
-      ? ' (seluruh video aktif ditonton/terjual hari ini, termasuk video lama)'
-      : timeframe === 'weekly'
-        ? ' (seluruh video aktif 7 hari terakhir, termasuk video lama)'
-        : '';
+  const periodScopeHint = videoDailyMap && dateRange.preset !== 'all'
+    ? ' (metrik seluruh video aktif sesuai rentang tanggal)'
+    : isPublishedFiltered
+      ? ' (hanya video baru berdasarkan tanggal upload di rentang ini)'
+      : timeframe === 'daily'
+        ? ' (seluruh video aktif ditonton/terjual hari ini, termasuk video lama)'
+        : timeframe === 'weekly'
+          ? ' (seluruh video aktif 7 hari terakhir, termasuk video lama)'
+          : '';
 
   const periodLabel = payload
     ? `${formatShortDate(dateRange.from)} – ${formatShortDate(dateRange.to)} 2026${periodScopeHint}`

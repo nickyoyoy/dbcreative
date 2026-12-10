@@ -59,7 +59,7 @@ jobs:
         run: |
           git config user.name "Bob Antigravity Bot"
           git config user.email "yoyoynick@gmail.com"
-          git add public/data/scentplus-real-nov2026.json public/data/competitor-radar.json public/covers/
+          git add public/data/scentplus-real-nov2026.json public/data/video-daily.json public/data/competitor-radar.json public/covers/
           if git diff --cached --quiet; then
             echo "Tidak ada perubahan dataset atau cover."
           else
