@@ -9,12 +9,12 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'NOCODB_TOKEN is not configured on Vercel.' });
   }
 
-  const rawPath = req.query.path;
-  const subPath = Array.isArray(rawPath) ? rawPath.join('/') : rawPath || '';
+  const rawPath = req.query.subpath ?? req.query.path;
+  const subPath = (Array.isArray(rawPath) ? rawPath.join('/') : rawPath || '').replace(/^\/+/, '');
 
   const qs = new URLSearchParams();
   for (const [k, v] of Object.entries(req.query)) {
-    if (k === 'path') continue;
+    if (k === 'path' || k === 'subpath') continue;
     if (Array.isArray(v)) {
       v.forEach((val) => qs.append(k, String(val)));
     } else if (v !== undefined) {
