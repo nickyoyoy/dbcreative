@@ -8,6 +8,7 @@ import {
   Film,
   Globe,
   Layers,
+  LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -62,6 +63,7 @@ import { StatusDataSection } from './components/StatusDataSection';
 import { DateRangePicker, DateRangeValue, buildPresetRange } from './components/DateRangePicker';
 import { MarketReferenceSection } from './components/MarketReferenceSection';
 import { CompetitorRadarSection } from './components/CompetitorRadarSection';
+import { LoginGate } from './components/LoginGate';
 
 type StudioSection =
   | 'overview'
@@ -210,6 +212,8 @@ function formatShortDate(iso: string): string {
 }
 
 export function App() {
+  const [authStatus, setAuthStatus] = useState<'checking' | 'authenticated' | 'unauthenticated'>('checking');
+  const [authConfigError, setAuthConfigError] = useState<string | null>(null);
   const [payload, setPayload] = useState<RealDatasetPayload | null>(null);
   const [videos, setVideos] = useState<VideoRecord[]>([]);
   const [videoDailyMap, setVideoDailyMap] = useState<VideoDailyMap | null>(null);
@@ -251,6 +255,40 @@ export function App() {
 
   useEffect(() => {
     let cancelled = false;
+    fetch('/api/auth')
+      .then(async (res) => {
+        if (cancelled) return;
+        const json = (await res.json().catch(() => ({}))) as {
+          authenticated?: boolean;
+          error?: string;
+        };
+        if (res.ok && json.authenticated) {
+          setAuthStatus('authenticated');
+        } else {
+          if (res.status === 503 && json.error) setAuthConfigError(json.error);
+          setAuthStatus('unauthenticated');
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setAuthStatus('unauthenticated');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth', { method: 'DELETE' });
+    } catch {
+      // ignore
+    }
+    setAuthStatus('unauthenticated');
+  };
+
+  useEffect(() => {
+    if (authStatus !== 'authenticated') return;
+    let cancelled = false;
     fetch('/data/video-daily.json')
       .then((res) => (res.ok ? (res.json() as Promise<VideoDailyMap>) : null))
       .then((m) => {
@@ -260,9 +298,10 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [authStatus]);
 
   useEffect(() => {
+    if (authStatus !== 'authenticated') return;
     let cancelled = false;
     setLoading(true);
     fetchDatasetFromNocoDB()
@@ -329,7 +368,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [authStatus]);
 
   const videosWithFunnel = useMemo(
     () =>
@@ -831,15 +870,43 @@ export function App() {
             <div className="text-zinc-500 leading-snug">
               Official Video API • Excl. Affiliate & LIVE
             </div>
-            <div className="pt-1.5 border-t border-zinc-200/60 flex items-center gap-1 text-zinc-400 tabular-nums-mono text-[10px]">
-              <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
-              <span className="truncate">{lastUpdated}</span>
+            <div className="pt-1.5 border-t border-zinc-200/60 flex items-center justify-between gap-2 text-zinc-400 tabular-nums-mono text-[10px]">
+              <span className="inline-flex items-center gap-1 truncate">
+                <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">{lastUpdated}</span>
+              </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1 text-zinc-500 hover:text-rose-600 font-sans font-medium shrink-0"
+                title="Kunci dashboard"
+              >
+                <LogOut className="w-3 h-3" />
+                Kunci
+              </button>
             </div>
           </div>
         )}
       </div>
     </div>
   );
+
+  if (authStatus === 'checking') {
+    return (
+      <div className="min-h-screen bg-zinc-50 flex items-center justify-center text-xs text-zinc-500">
+        Memeriksa akses dashboard...
+      </div>
+    );
+  }
+
+  if (authStatus === 'unauthenticated') {
+    return (
+      <LoginGate
+        onSuccess={() => setAuthStatus('authenticated')}
+        configError={authConfigError}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900 flex">
